@@ -1,0 +1,925 @@
+﻿<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FRESH MART — Grocery &amp; More | Online Store Prototype</title>
+
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+ <!-- <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+          },
+          colors: {
+            brand: {
+              dark: '#14381E',
+              primary: '#2E7D32',
+              hover: '#236327',
+              light: '#EAF4EC',
+              surface: '#F4F4F0',
+              card: '#F6F7F6',
+            }
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(20, 56, 30, 0.06)',
+            card: '0 2px 10px rgba(0, 0, 0, 0.03)',
+          }
+        }
+      }
+    };
+  </script>-->
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-white text-[#1A1A1A] font-sans antialiased selection:bg-[#2E7D32] selection:text-white">
+
+  <!-- =========================================================
+       1. TOP UTILITY ANNOUNCEMENT BAR (#14381E)
+  ========================================================== -->
+  <div class="bg-[#14381E] text-white text-xs sm:text-[13px] transition-colors">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-2">
+      <!-- Left: Free Delivery Banner -->
+      <div class="flex items-center gap-2 truncate">
+        <!-- Delivery Truck SVG -->
+        <svg class="w-4 h-4 text-[#81C784] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 17h4V5H2v12h3"/>
+          <path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/>
+          <circle cx="7.5" cy="17.5" r="2.5"/>
+          <circle cx="17.5" cy="17.5" r="2.5"/>
+        </svg>
+        <span id="top-promo-text" class="font-medium tracking-wide truncate">
+          Free Delivery on orders over <strong class="font-semibold text-[#A5D6A7]" id="free-delivery-threshold">NPR 5,500</strong>
+        </span>
+      </div>
+
+      <!-- Right: Language Switcher, Profile & Mini Cart -->
+      <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+        <!-- Language Toggle -->
+        <div class="flex items-center gap-1.5 text-white/90">
+          <button id="lang-en" onclick="setLanguage('EN')" class="font-semibold text-white hover:text-[#A5D6A7] transition">EN</button>
+          <span class="text-white/40">|</span>
+          <button id="lang-ne" onclick="setLanguage('NE')" class="font-normal text-white/75 hover:text-[#A5D6A7] transition">नेपाली</button>
+        </div>
+
+        <span class="text-white/25">|</span>
+
+        <!-- Account Button -->
+        <button onclick="showToast('Demo Account: Signed in as Guest Shopper')" aria-label="User Account"
+          class="p-1 text-white/90 hover:text-[#A5D6A7] transition rounded-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </button>
+
+        <!-- Top Bar Cart Button -->
+        <button onclick="toggleCartDrawer(true)" aria-label="Open Cart"
+          class="relative p-1 text-white/90 hover:text-[#A5D6A7] transition rounded-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+            <path d="M3 6h18"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span id="top-cart-badge" class="absolute -top-1 -right-1.5 bg-white text-[#14381E] text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+            2
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. MAIN NAVIGATION HEADER (Sticky White)
+  ========================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+
+      <!-- Left: Mobile Hamburger + Custom SVG Logo -->
+      <div class="flex items-center gap-3">
+        <button id="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Toggle Menu"
+          class="lg:hidden p-2 -ml-2 text-gray-700 hover:text-[#2E7D32] hover:bg-gray-50 rounded-lg transition">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+
+        <a href="#" onclick="resetFilters(event)" class="flex items-center gap-2.5 group">
+          <!-- Custom Fresh Mart Basket SVG Logo -->
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#EAF4EC] flex items-center justify-center group-hover:bg-[#dff0e3] transition">
+            <svg class="w-7 h-7 text-[#2E7D32]" viewBox="0 0 36 36" fill="none">
+              <!-- Leaf sprout top -->
+              <path d="M18 11C18 7.5 21.2 5 25 5C25 8.8 22.3 11.5 18 11Z" fill="#43A047"/>
+              <path d="M17.5 12C17.5 9.2 15 7 12 7C12 10 14.2 12 17.5 12Z" fill="#2E7D32"/>
+              <!-- Basket handles -->
+              <path d="M11 16L14.5 10.5M25 16L21.5 10.5" stroke="#14381E" stroke-width="2" stroke-linecap="round"/>
+              <!-- Basket Rim -->
+              <rect x="5" y="15.5" width="26" height="3.2" rx="1.6" fill="#2E7D32"/>
+              <!-- Basket Body -->
+              <path d="M7.5 18.7H28.5L26.2 29.2C25.9 30.4 24.9 31.2 23.7 31.2H12.3C11.1 31.2 10.1 30.4 9.8 29.2L7.5 18.7Z" stroke="#2E7D32" stroke-width="2.2" fill="#FFFFFF"/>
+              <!-- Basket Vertical Ribs -->
+              <line x1="14" y1="21.5" x2="14.6" y2="28" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="18" y1="21.5" x2="18" y2="28" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="22" y1="21.5" x2="21.4" y2="28" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="leading-none">
+            <span class="block text-base sm:text-[19px] font-extrabold tracking-tight text-[#14381E]">FRESH MART</span>
+            <span class="block text-[9px] sm:text-[10px] font-semibold tracking-[0.18em] text-[#666666] mt-0.5">GROCERY &amp; MORE</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Center: Desktop Navigation Links -->
+      <nav class="hidden lg:flex items-center gap-7 text-[13px] font-semibold tracking-wide text-[#1A1A1A]">
+        <a href="#" onclick="resetFilters(event)" id="nav-home" class="relative py-2 text-[#2E7D32] after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2.5px] after:bg-[#2E7D32] after:rounded-full">
+          HOME
+        </a>
+        <a href="#categories-section" onclick="setActiveNav('nav-categories')" id="nav-categories" class="py-2 hover:text-[#2E7D32] transition">
+          CATEGORIES
+        </a>
+        <a href="#best-sellers-section" onclick="setActiveNav('nav-shop')" id="nav-shop" class="py-2 hover:text-[#2E7D32] transition">
+          SHOP
+        </a>
+        <a href="#offers-section" onclick="setActiveNav('nav-offers')" id="nav-offers" class="py-2 hover:text-[#2E7D32] transition">
+          OFFERS
+        </a>
+        <a href="#new-arrivals-section" onclick="setActiveNav('nav-new')" id="nav-new" class="py-2 hover:text-[#2E7D32] transition">
+          NEW ARRIVALS
+        </a>
+        <a href="#footer-section" onclick="setActiveNav('nav-contact')" id="nav-contact" class="py-2 hover:text-[#2E7D32] transition">
+          CONTACT
+        </a>
+      </nav>
+
+      <!-- Right: Expandable Search Input + Shopping Bag Button -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Search Wrapper -->
+        <div class="relative flex items-center">
+          <div id="search-input-container" class="hidden sm:flex items-center bg-[#F6F7F6] border border-gray-200 focus-within:border-[#2E7D32] focus-within:bg-white rounded-full px-3.5 py-1.5 transition-all w-44 md:w-56">
+            <input
+              id="header-search-input"
+              type="text"
+              placeholder="Search fresh items..."
+              oninput="handleSearch(this.value)"
+              class="bg-transparent text-sm text-gray-800 placeholder-gray-400 focus:outline-none w-full"
+            />
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden text-gray-400 hover:text-gray-700 ml-1" aria-label="Clear search">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Mobile Search Toggle Button -->
+          <button onclick="toggleMobileSearch()" aria-label="Search Products"
+            class="sm:hidden p-2 text-gray-700 hover:text-[#2E7D32] hover:bg-gray-50 rounded-full transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Shopping Bag Button with Green Counter Badge -->
+        <button onclick="toggleCartDrawer(true)" aria-label="Shopping Cart"
+          class="relative p-2.5 text-gray-800 hover:text-[#2E7D32] hover:bg-[#EAF4EC]/60 rounded-full transition">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+            <path d="M3 6h18"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span id="header-cart-badge"
+            class="absolute top-1 right-1 bg-[#2E7D32] text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center ring-2 ring-white">
+            2
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Search Bar Dropdown -->
+    <div id="mobile-search-bar" class="hidden sm:hidden px-4 pb-3 border-t border-gray-100 bg-white">
+      <div class="flex items-center bg-[#F6F7F6] border border-gray-200 focus-within:border-[#2E7D32] rounded-full px-4 py-2 mt-2">
+        <svg class="w-4 h-4 text-gray-400 mr-2 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          id="mobile-search-input"
+          type="text"
+          placeholder="Search fruits, milk, rice, oats..."
+          oninput="handleSearch(this.value)"
+          class="bg-transparent text-sm text-gray-800 placeholder-gray-400 focus:outline-none w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-nav-drawer" class="hidden lg:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-2 shadow-lg">
+      <a href="#" onclick="resetFilters(event); toggleMobileMenu();" class="block px-3 py-2 rounded-lg text-sm font-semibold text-[#2E7D32] bg-[#EAF4EC]/60">HOME</a>
+      <a href="#categories-section" onclick="setActiveNav('nav-categories'); toggleMobileMenu();" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">CATEGORIES</a>
+      <a href="#best-sellers-section" onclick="setActiveNav('nav-shop'); toggleMobileMenu();" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">SHOP ALL</a>
+      <a href="#offers-section" onclick="setActiveNav('nav-offers'); toggleMobileMenu();" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">OFFERS</a>
+      <a href="#new-arrivals-section" onclick="setActiveNav('nav-new'); toggleMobileMenu();" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">NEW ARRIVALS</a>
+      <a href="#footer-section" onclick="setActiveNav('nav-contact'); toggleMobileMenu();" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">CONTACT US</a>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN STOREFRONT CONTENT
+  ========================================================== -->
+  <main class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 space-y-10 sm:space-y-12">
+
+    <!-- =========================================================
+         3. HERO BANNER CARD (#F0F0EC) WITH INTERACTIVE CAROUSEL
+    ========================================================== -->
+    <section aria-label="Featured Grocery Promotions" class="relative bg-[#F0F0EC] rounded-2xl sm:rounded-3xl overflow-hidden shadow-soft">
+      <!-- Subtle Decorative Background Radial Glow -->
+      <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_75%_50%,rgba(255,255,255,0.85),transparent_65%)]"></div>
+
+      <!-- Slide Content Container -->
+      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center min-h-[380px] sm:min-h-[430px] px-6 py-8 sm:px-12 lg:px-16 lg:py-10 gap-8">
+
+        <!-- Left Text Content (6 cols) -->
+        <div id="hero-text-content" class="lg:col-span-6 space-y-4 sm:space-y-5 text-left animate-fade-up">
+          <h1 id="hero-title" class="font-serif text-[34px] sm:text-[46px] lg:text-[52px] font-bold leading-[1.12] tracking-tight text-[#1A1A1A]">
+            Fresh Groceries,<br />
+            <span class="text-[#2E7D32]">Delivered</span> to You
+          </h1>
+
+          <p id="hero-subtitle" class="text-sm sm:text-base text-[#555555] max-w-md leading-relaxed">
+            Wide range of fresh products, everyday essentials and more — fast delivery across the UAE.
+          </p>
+
+          <div class="pt-1 flex flex-wrap items-center gap-3">
+            <a href="#best-sellers-section" onclick="setActiveNav('nav-shop')"
+              class="inline-flex items-center justify-center bg-[#2E7D32] hover:bg-[#236327] active:scale-[0.99] text-white text-xs sm:text-sm font-bold tracking-wider uppercase px-7 py-3.5 rounded-lg shadow-sm transition-all">
+              <span id="hero-cta-text">SHOP NOW</span>
+            </a>
+            <a href="#offers-section" onclick="setActiveNav('nav-offers')"
+              class="inline-flex items-center justify-center bg-white/80 hover:bg-white text-[#14381E] text-xs sm:text-sm font-semibold px-5 py-3.5 rounded-lg border border-gray-200/80 transition">
+              View Today's Deals
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Visual Composition: Fresh Grocery Crate & 100% Fresh Guarantee Seal (6 cols) -->
+        <div class="lg:col-span-6 relative flex items-center justify-center">
+          <!-- 100% FRESH GUARANTEE Circular Seal Badge (Top Right) -->
+          <div class="absolute -top-2 right-0 sm:right-2 lg:right-0 z-20 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white shadow-md border border-gray-100 flex flex-col items-center justify-center text-center p-1.5 select-none">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-[#2E7D32] mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+            <span class="text-[11px] sm:text-xs font-extrabold text-[#14381E] leading-none">100%</span>
+            <span class="text-[8px] sm:text-[9px] font-bold tracking-wider text-[#2E7D32] uppercase leading-tight mt-0.5">FRESH<br/>GUARANTEE</span>
+          </div>
+
+          <!-- Branded Fresh Mart Crate Composition -->
+          <div class="relative w-full max-w-[440px] flex flex-col items-center animate-float">
+            <!-- Fresh Produce Photo Overflowing Top -->
+            <div class="relative w-[88%] h-44 sm:h-56 rounded-t-3xl overflow-hidden shadow-sm border-4 border-white/60 bg-white">
+              <img
+                id="hero-image"
+                src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=85"
+                alt="Fresh vegetables, fruits, milk and pantry staples in Fresh Mart crate"
+                onerror="this.src='https://placehold.co/800x500/EAF4EC/14381E?text=Fresh+Farm+Produce'"
+                class="w-full h-full object-cover object-center transition-all duration-500"
+              />
+              <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#1e5622]/40 to-transparent"></div>
+            </div>
+
+            <!-- Signature Forest Green Fresh Mart Crate Base -->
+            <div class="w-[94%] bg-gradient-to-b from-[#2E7D32] to-[#1E5922] rounded-xl sm:rounded-2xl px-5 py-4 sm:py-5 shadow-lg border-t-4 border-[#43A047] flex items-center justify-between text-white relative -mt-3">
+              <!-- Crate Side Handle Cutouts -->
+              <div class="w-4 h-8 rounded-full bg-[#14381E]/50 border border-white/15"></div>
+
+              <!-- Center Crate Stamp -->
+              <div class="flex items-center gap-2.5">
+                <svg class="w-7 h-7 text-white/95" viewBox="0 0 36 36" fill="none">
+                  <rect x="5" y="14" width="26" height="3" rx="1.5" fill="currentColor"/>
+                  <path d="M7.5 17H28.5L26.2 28C25.9 29.1 24.9 30 23.7 30H12.3C11.1 30 10.1 29.1 9.8 28L7.5 17Z" stroke="currentColor" stroke-width="2.2"/>
+                  <path d="M12 14L15 9M24 14L21 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <div class="leading-none">
+                  <span class="block text-sm sm:text-lg font-extrabold tracking-wider">FRESH MART</span>
+                  <span class="block text-[8px] sm:text-[9px] tracking-[0.2em] text-white/80 mt-0.5">GROCERY &amp; MORE</span>
+                </div>
+              </div>
+
+              <!-- Crate Side Handle Cutouts -->
+              <div class="w-4 h-8 rounded-full bg-[#14381E]/50 border border-white/15"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Carousel Pagination Dots (Bottom Center) -->
+      <div class="relative z-20 pb-4 flex items-center justify-center gap-2" role="tablist" aria-label="Hero slides">
+        <button onclick="setHeroSlide(0)" id="hero-dot-0" aria-label="Slide 1"
+          class="w-2.5 h-2.5 rounded-full bg-[#2E7D32] transition-all duration-300"></button>
+        <button onclick="setHeroSlide(1)" id="hero-dot-1" aria-label="Slide 2"
+          class="w-2 h-2 rounded-full bg-gray-400/50 hover:bg-gray-500 transition-all duration-300"></button>
+        <button onclick="setHeroSlide(2)" id="hero-dot-2" aria-label="Slide 3"
+          class="w-2 h-2 rounded-full bg-gray-400/50 hover:bg-gray-500 transition-all duration-300"></button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. TRUST & VALUE STRIP (4 Columns)
+    ========================================================== -->
+    <section aria-label="Store Guarantees" class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 py-2 border-b border-gray-100 pb-7">
+      <!-- Item 1 -->
+      <div class="flex items-center gap-3.5 px-2">
+        <div class="w-10 h-10 rounded-xl bg-[#EAF4EC] text-[#2E7D32] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 17h4V5H2v12h3"/>
+            <path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/>
+            <circle cx="7.5" cy="17.5" r="2.5"/>
+            <circle cx="17.5" cy="17.5" r="2.5"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-xs sm:text-sm font-bold text-[#1A1A1A]">Same Day Delivery</h3>
+          <p class="text-[11px] sm:text-xs text-[#666666]">Across UAE</p>
+        </div>
+      </div>
+
+      <!-- Item 2 -->
+      <div class="flex items-center gap-3.5 px-2">
+        <div class="w-10 h-10 rounded-xl bg-[#EAF4EC] text-[#2E7D32] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-xs sm:text-sm font-bold text-[#1A1A1A]">Fresh Guarantee</h3>
+          <p class="text-[11px] sm:text-xs text-[#666666]">Farm Fresh Products</p>
+        </div>
+      </div>
+
+      <!-- Item 3 -->
+      <div class="flex items-center gap-3.5 px-2">
+        <div class="w-10 h-10 rounded-xl bg-[#EAF4EC] text-[#2E7D32] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-xs sm:text-sm font-bold text-[#1A1A1A]">Secure Payments</h3>
+          <p class="text-[11px] sm:text-xs text-[#666666]">Safe &amp; Encrypted</p>
+        </div>
+      </div>
+
+      <!-- Item 4 -->
+      <div class="flex items-center gap-3.5 px-2">
+        <div class="w-10 h-10 rounded-xl bg-[#EAF4EC] text-[#2E7D32] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-xs sm:text-sm font-bold text-[#1A1A1A]">Easy Returns</h3>
+          <p class="text-[11px] sm:text-xs text-[#666666]">Hassle Free</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         5. QUICK PROMO CATEGORY CARDS ROW (5 Horizontal Cards)
+    ========================================================== -->
+    <section aria-label="Quick Department Links">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        <!-- Promo 1 -->
+        <button onclick="filterByDepartment('produce')"
+          class="group bg-[#F5F6F5] hover:bg-[#EAF4EC]/70 border border-transparent hover:border-[#2E7D32]/25 rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all">
+          <img
+            src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=240&q=80"
+            alt="Fruits and Vegetables"
+            onerror="this.src='https://placehold.co/120x120/EAF4EC/2E7D32?text=Produce'"
+            class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-white shrink-0 group-hover:scale-105 transition-transform"
+          />
+          <div class="min-w-0">
+            <h4 class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] leading-snug truncate">Fruits &amp; Vegetables</h4>
+            <span class="inline-block mt-1 text-[11px] font-semibold text-[#2E7D32] group-hover:underline">Shop Now</span>
+          </div>
+        </button>
+
+        <!-- Promo 2 -->
+        <button onclick="filterByDepartment('Dairy & Eggs')"
+          class="group bg-[#F5F6F5] hover:bg-[#EAF4EC]/70 border border-transparent hover:border-[#2E7D32]/25 rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all">
+          <img
+            src="https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=240&q=80"
+            alt="Dairy and Eggs"
+            onerror="this.src='https://placehold.co/120x120/EAF4EC/2E7D32?text=Dairy'"
+            class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-white shrink-0 group-hover:scale-105 transition-transform"
+          />
+          <div class="min-w-0">
+            <h4 class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] leading-snug truncate">Dairy &amp; Eggs</h4>
+            <span class="inline-block mt-1 text-[11px] font-semibold text-[#2E7D32] group-hover:underline">Shop Now</span>
+          </div>
+        </button>
+
+        <!-- Promo 3 -->
+        <button onclick="filterByDepartment('Beverages')"
+          class="group bg-[#F5F6F5] hover:bg-[#EAF4EC]/70 border border-transparent hover:border-[#2E7D32]/25 rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all">
+          <img
+            src="https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=240&q=80"
+            alt="Snacks and Beverages"
+            onerror="this.src='https://placehold.co/120x120/EAF4EC/2E7D32?text=Drinks'"
+            class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-white shrink-0 group-hover:scale-105 transition-transform"
+          />
+          <div class="min-w-0">
+            <h4 class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] leading-snug truncate">Snacks &amp; Beverages</h4>
+            <span class="inline-block mt-1 text-[11px] font-semibold text-[#2E7D32] group-hover:underline">Shop Now</span>
+          </div>
+        </button>
+
+        <!-- Promo 4 -->
+        <button onclick="filterByDepartment('staples')"
+          class="group bg-[#F5F6F5] hover:bg-[#EAF4EC]/70 border border-transparent hover:border-[#2E7D32]/25 rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all">
+          <img
+            src="https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=240&q=80"
+            alt="Pantry Staples"
+            onerror="this.src='https://placehold.co/120x120/EAF4EC/2E7D32?text=Staples'"
+            class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-white shrink-0 group-hover:scale-105 transition-transform"
+          />
+          <div class="min-w-0">
+            <h4 class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] leading-snug truncate">Staples</h4>
+            <span class="inline-block mt-1 text-[11px] font-semibold text-[#2E7D32] group-hover:underline">Shop Now</span>
+          </div>
+        </button>
+
+        <!-- Promo 5 -->
+        <button onclick="filterByDepartment('Cooking Essentials')"
+          class="col-span-2 sm:col-span-1 group bg-[#F5F6F5] hover:bg-[#EAF4EC]/70 border border-transparent hover:border-[#2E7D32]/25 rounded-2xl p-3.5 flex items-center gap-3 text-left transition-all">
+          <img
+            src="https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=240&q=80"
+            alt="Natural Care & Pantry"
+            onerror="this.src='https://placehold.co/120x120/EAF4EC/2E7D32?text=Care'"
+            class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-white shrink-0 group-hover:scale-105 transition-transform"
+          />
+          <div class="min-w-0">
+            <h4 class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] leading-snug truncate">Natural &amp; Care</h4>
+            <span class="inline-block mt-1 text-[11px] font-semibold text-[#2E7D32] group-hover:underline">Shop Now</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         6. "SHOP BY CATEGORY" SECTION (6 Square Rounded Cards)
+    ========================================================== -->
+    <section id="categories-section" class="space-y-5 scroll-mt-24">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-extrabold tracking-wide uppercase text-[#1A1A1A]">
+          SHOP BY CATEGORY
+        </h2>
+        <button onclick="filterByCategory('ALL')" class="text-xs font-bold tracking-wider uppercase text-[#666666] hover:text-[#2E7D32] transition">
+          VIEW ALL
+        </button>
+      </div>
+
+      <div id="category-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <!-- Category 1 -->
+        <button onclick="filterByCategory('Fresh Fruits')" data-cat="Fresh Fruits"
+          class="category-card group bg-[#F5F6F5] hover:bg-[#EAF4EC]/60 border-2 border-transparent rounded-2xl p-4 flex flex-col items-center text-center transition-all">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-white p-1.5 shadow-card mb-3">
+            <img
+              src="https://images.unsplash.com/photo-1619566636858-adf3ef46400b?auto=format&fit=crop&w=320&q=80"
+              alt="Fresh Fruits"
+              onerror="this.src='https://placehold.co/200x200/FFFFFF/2E7D32?text=Fresh+Fruits'"
+              class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
+            />
+          </div>
+          <span class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] group-hover:text-[#2E7D32] transition">Fresh Fruits</span>
+        </button>
+
+        <!-- Category 2 -->
+        <button onclick="filterByCategory('Fresh Vegetables')" data-cat="Fresh Vegetables"
+          class="category-card group bg-[#F5F6F5] hover:bg-[#EAF4EC]/60 border-2 border-transparent rounded-2xl p-4 flex flex-col items-center text-center transition-all">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-white p-1.5 shadow-card mb-3">
+            <img
+              src="https://images.unsplash.com/photo-1597362925123-77861d3fbac7?auto=format&fit=crop&w=320&q=80"
+              alt="Fresh Vegetables"
+              onerror="this.src='https://placehold.co/200x200/FFFFFF/2E7D32?text=Vegetables'"
+              class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
+            />
+          </div>
+          <span class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] group-hover:text-[#2E7D32] transition">Fresh Vegetables</span>
+        </button>
+
+        <!-- Category 3 -->
+        <button onclick="filterByCategory('Dairy & Eggs')" data-cat="Dairy & Eggs"
+          class="category-card group bg-[#F5F6F5] hover:bg-[#EAF4EC]/60 border-2 border-transparent rounded-2xl p-4 flex flex-col items-center text-center transition-all">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-white p-1.5 shadow-card mb-3">
+            <img
+              src="https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=320&q=80"
+              alt="Dairy & Eggs"
+              onerror="this.src='https://placehold.co/200x200/FFFFFF/2E7D32?text=Dairy+%26+Eggs'"
+              class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
+            />
+          </div>
+          <span class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] group-hover:text-[#2E7D32] transition">Dairy &amp; Eggs</span>
+        </button>
+
+        <!-- Category 4 -->
+        <button onclick="filterByCategory('Rice & Grains')" data-cat="Rice & Grains"
+          class="category-card group bg-[#F5F6F5] hover:bg-[#EAF4EC]/60 border-2 border-transparent rounded-2xl p-4 flex flex-col items-center text-center transition-all">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-white p-1.5 shadow-card mb-3">
+            <img
+              src="https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=320&q=80"
+              alt="Rice & Grains"
+              onerror="this.src='https://placehold.co/200x200/FFFFFF/2E7D32?text=Rice+%26+Grains'"
+              class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
+            />
+          </div>
+          <span class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] group-hover:text-[#2E7D32] transition">Rice &amp; Grains</span>
+        </button>
+
+        <!-- Category 5 -->
+        <button onclick="filterByCategory('Cooking Essentials')" data-cat="Cooking Essentials"
+          class="category-card group bg-[#F5F6F5] hover:bg-[#EAF4EC]/60 border-2 border-transparent rounded-2xl p-4 flex flex-col items-center text-center transition-all">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-white p-1.5 shadow-card mb-3">
+            <img
+              src="https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=320&q=80"
+              alt="Cooking Essentials"
+              onerror="this.src='https://placehold.co/200x200/FFFFFF/2E7D32?text=Cooking+Oils'"
+              class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
+            />
+          </div>
+          <span class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] group-hover:text-[#2E7D32] transition">Cooking Essentials</span>
+        </button>
+
+        <!-- Category 6 -->
+        <button onclick="filterByCategory('Beverages')" data-cat="Beverages"
+          class="category-card group bg-[#F5F6F5] hover:bg-[#EAF4EC]/60 border-2 border-transparent rounded-2xl p-4 flex flex-col items-center text-center transition-all">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-white p-1.5 shadow-card mb-3">
+            <img
+              src="https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=320&q=80"
+              alt="Beverages"
+              onerror="this.src='https://placehold.co/200x200/FFFFFF/2E7D32?text=Beverages'"
+              class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
+            />
+          </div>
+          <span class="text-xs sm:text-[13px] font-bold text-[#1A1A1A] group-hover:text-[#2E7D32] transition">Beverages</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7. "BEST SELLERS" & INTERACTIVE CATALOG SECTION
+    ========================================================== -->
+    <section id="best-sellers-section" class="space-y-5 pt-2 scroll-mt-24">
+      <!-- Section Header + Active Filter Pills + View All Toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 id="catalog-heading" class="text-base sm:text-lg font-extrabold tracking-wide uppercase text-[#1A1A1A]">
+            BEST SELLERS
+          </h2>
+          <!-- Active Filter Pill (Hidden by default) -->
+          <div id="active-filter-badge" class="hidden items-center gap-1.5 bg-[#EAF4EC] text-[#14381E] text-xs font-semibold px-3 py-1 rounded-full">
+            <span id="active-filter-label">Category: All</span>
+            <button onclick="filterByCategory('ALL')" class="hover:text-[#2E7D32] ml-1" aria-label="Reset filter">
+              &times;
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <button id="toggle-all-btn" onclick="toggleShowAllProducts()"
+            class="text-xs font-bold tracking-wider uppercase text-[#666666] hover:text-[#2E7D32] transition">
+            VIEW ALL (12)
+          </button>
+        </div>
+      </div>
+
+      <!-- Product Grid (6 columns on desktop, matching reference screenshot) -->
+      <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <!-- Dynamically rendered via JavaScript -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="empty-products-state" class="hidden text-center py-14 bg-[#F6F7F6] rounded-2xl">
+        <p class="text-base font-semibold text-gray-800">No matching groceries found</p>
+        <p class="text-sm text-gray-500 mt-1">Try searching for bananas, milk, basmati rice, oats, or reset filters.</p>
+        <button onclick="filterByCategory('ALL'); clearSearch();"
+          class="mt-4 bg-[#2E7D32] text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-lg hover:bg-[#236327] transition">
+          Reset Filters
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         8. "TODAY'S OFFERS" SECTION
+    ========================================================== -->
+    <section id="offers-section" class="space-y-5 pt-2 scroll-mt-24">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide uppercase text-[#1A1A1A]">
+            TODAY'S OFFERS
+          </h2>
+          <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold tracking-wider uppercase px-2.5 py-1 rounded-full">
+            LIMITED TIME DEALS
+          </span>
+        </div>
+        <a href="#best-sellers-section" onclick="setActiveNav('nav-shop')"
+          class="text-xs font-bold tracking-wider uppercase text-[#666666] hover:text-[#2E7D32] transition">
+          SHOP ALL
+        </a>
+      </div>
+
+      <div id="offers-grid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Dynamically rendered via JavaScript -->
+      </div>
+    </section>
+
+    <!-- =========================================================
+         9. "NEW ARRIVALS" SECTION
+    ========================================================== -->
+    <section id="new-arrivals-section" class="space-y-5 pt-2 scroll-mt-24">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide uppercase text-[#1A1A1A]">
+            NEW ARRIVALS
+          </h2>
+          <span class="bg-[#EAF4EC] text-[#14381E] text-[10px] font-extrabold tracking-wider uppercase px-2.5 py-1 rounded-full">
+            FRESHLY STOCKED
+          </span>
+        </div>
+        <a href="#best-sellers-section" onclick="setActiveNav('nav-shop')"
+          class="text-xs font-bold tracking-wider uppercase text-[#666666] hover:text-[#2E7D32] transition">
+          SHOP ALL
+        </a>
+      </div>
+
+      <div id="new-arrivals-grid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Dynamically rendered via JavaScript -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       8. CLEAN MODERN FOOTER
+  ========================================================== -->
+  <footer id="footer-section" class="bg-[#F6F7F6] border-t border-gray-200/80 text-[#1A1A1A]">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-gray-200">
+        <!-- Brand Column -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-[#EAF4EC] flex items-center justify-center">
+              <svg class="w-6 h-6 text-[#2E7D32]" viewBox="0 0 36 36" fill="none">
+                <rect x="5" y="15.5" width="26" height="3.2" rx="1.6" fill="#2E7D32"/>
+                <path d="M7.5 18.7H28.5L26.2 29.2C25.9 30.4 24.9 31.2 23.7 31.2H12.3C11.1 31.2 10.1 30.4 9.8 29.2L7.5 18.7Z" stroke="#2E7D32" stroke-width="2.2" fill="#FFFFFF"/>
+                <path d="M11 16L14.5 10.5M25 16L21.5 10.5" stroke="#14381E" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <span class="block text-base font-extrabold tracking-tight text-[#14381E]">FRESH MART</span>
+              <span class="block text-[9px] font-semibold tracking-[0.18em] text-[#666666]">GROCERY &amp; MORE</span>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-[#666666] leading-relaxed max-w-sm">
+            Farm-fresh produce, organic pantry staples, dairy, and everyday essentials delivered straight to your doorstep within hours.
+          </p>
+          <div class="flex items-center gap-3 text-xs font-medium text-[#14381E]">
+            <span class="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-gray-200">
+              <span class="w-2 h-2 rounded-full bg-[#2E7D32]"></span> Open 7:00 AM – 11:30 PM
+            </span>
+          </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="lg:col-span-2 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#14381E]">Departments</h4>
+          <ul class="space-y-2 text-xs sm:text-sm text-[#666666]">
+            <li><button onclick="filterByCategory('Fresh Fruits')" class="hover:text-[#2E7D32] transition">Fresh Fruits</button></li>
+            <li><button onclick="filterByCategory('Fresh Vegetables')" class="hover:text-[#2E7D32] transition">Fresh Vegetables</button></li>
+            <li><button onclick="filterByCategory('Dairy & Eggs')" class="hover:text-[#2E7D32] transition">Dairy &amp; Eggs</button></li>
+            <li><button onclick="filterByCategory('Rice & Grains')" class="hover:text-[#2E7D32] transition">Rice &amp; Grains</button></li>
+            <li><button onclick="filterByCategory('Beverages')" class="hover:text-[#2E7D32] transition">Beverages</button></li>
+          </ul>
+        </div>
+
+        <!-- Customer Care -->
+        <div class="lg:col-span-2 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#14381E]">Customer Care</h4>
+          <ul class="space-y-2 text-xs sm:text-sm text-[#666666]">
+            <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Delivery Areas</a></li>
+            <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Freshness Policy</a></li>
+            <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Returns &amp; Refunds</a></li>
+            <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Track Order</a></li>
+          </ul>
+        </div>
+
+        <!-- Newsletter -->
+        <div class="lg:col-span-4 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#14381E]">Get Weekly Fresh Deals</h4>
+          <p class="text-xs sm:text-sm text-[#666666]">Subscribe for 10% off your first grocery basket and seasonal harvest alerts.</p>
+          <form onsubmit="handleNewsletter(event)" class="flex gap-2">
+            <input type="email" required placeholder="Enter your email address"
+              class="flex-1 bg-white border border-gray-200 focus:border-[#2E7D32] rounded-lg px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none" />
+            <button type="submit"
+              class="bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-lg transition shrink-0">
+              Join
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Bottom Copyright & Payment Badges -->
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#666666]">
+        <p>&copy; 2026 Fresh Mart Grocery &amp; More. Interactive E-Commerce Prototype.</p>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 bg-white border border-gray-200 rounded font-semibold text-[11px] text-gray-700">VISA</span>
+          <span class="px-2.5 py-1 bg-white border border-gray-200 rounded font-semibold text-[11px] text-gray-700">Mastercard</span>
+          <span class="px-2.5 py-1 bg-white border border-gray-200 rounded font-semibold text-[11px] text-gray-700">Apple Pay</span>
+          <span class="px-2.5 py-1 bg-white border border-gray-200 rounded font-semibold text-[11px] text-gray-700">Cash on Delivery</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       9. SLIDE-OUT SHOPPING CART DRAWER
+  ========================================================== -->
+  <div id="cart-backdrop" onclick="toggleCartDrawer(false)"
+    class="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-300"></div>
+
+  <aside id="cart-drawer" aria-label="Shopping Cart"
+    class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+
+    <!-- Drawer Header -->
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-[#14381E] text-white">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-5 h-5 text-[#81C784]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        <h3 class="font-bold text-base">Your Grocery Basket</h3>
+        <span id="drawer-item-count" class="bg-white/15 text-white text-xs font-semibold px-2 py-0.5 rounded-full">2 items</span>
+      </div>
+      <button onclick="toggleCartDrawer(false)" aria-label="Close Cart"
+        class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Free Delivery Progress Bar -->
+    <div class="px-5 py-3 bg-[#EAF4EC] border-b border-[#2E7D32]/15">
+      <p id="free-shipping-msg" class="text-xs font-medium text-[#14381E] mb-1.5">
+        Add <strong class="font-bold">NPR 5,065</strong> more for <span class="text-[#2E7D32] font-bold">FREE Same-Day Delivery!</span>
+      </p>
+      <div class="w-full h-2 bg-white rounded-full overflow-hidden">
+        <div id="free-shipping-bar" class="h-full bg-[#2E7D32] rounded-full transition-all duration-300" style="width: 12%"></div>
+      </div>
+    </div>
+
+    <!-- Cart Items List -->
+    <div id="cart-items-container" class="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+      <!-- Rendered via JS -->
+    </div>
+
+    <!-- Drawer Footer / Totals -->
+    <div id="cart-footer" class="p-5 border-t border-gray-100 bg-[#F6F7F6] space-y-3">
+      <div class="space-y-1.5 text-sm">
+        <div class="flex justify-between text-[#666666]">
+          <span>Subtotal</span>
+          <span id="cart-subtotal" class="font-semibold text-[#1A1A1A]">NPR 435</span>
+        </div>
+        <div class="flex justify-between text-[#666666]">
+          <span>Same-Day Delivery</span>
+          <span id="cart-delivery-fee" class="font-semibold text-[#1A1A1A]">NPR 150</span>
+        </div>
+        <div class="flex justify-between text-base font-extrabold text-[#14381E] pt-2 border-t border-gray-200">
+          <span>Total</span>
+          <span id="cart-total">NPR 585</span>
+        </div>
+      </div>
+
+      <button onclick="openCheckoutModal()"
+        class="w-full bg-[#2E7D32] hover:bg-[#236327] text-white font-bold text-sm uppercase tracking-wider py-3.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+        <span>Proceed to Checkout</span>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       10. PRODUCT QUICK-VIEW MODAL
+  ========================================================== -->
+  <div id="quickview-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl animate-fade-up relative">
+      <button onclick="closeQuickView()" aria-label="Close Quick View"
+        class="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition">
+        &times;
+      </button>
+
+      <div id="quickview-content" class="grid grid-cols-1 sm:grid-cols-2">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       11. CHECKOUT ORDER CONFIRMATION MODAL
+  ========================================================== -->
+  <div id="checkout-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl animate-fade-up">
+      <div id="checkout-form-view">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-extrabold text-[#14381E]">Express Checkout</h3>
+          <button onclick="closeCheckoutModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+        </div>
+
+        <form onsubmit="submitDemoOrder(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Full Name</label>
+            <input type="text" required value="Ankit Khanal"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Delivery Address</label>
+            <input type="text" required value="Apt 402, Green Park Residences, Dubai Marina"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Delivery Slot</label>
+              <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
+                <option>Today, Within 90 Mins</option>
+                <option>Today, 6:00 PM – 8:00 PM</option>
+                <option>Tomorrow Morning</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Method</label>
+              <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
+                <option>Card on Delivery</option>
+                <option>Apple Pay / Card</option>
+                <option>Cash on Delivery</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-[#F6F7F6] rounded-xl p-3.5 flex items-center justify-between text-sm font-bold text-[#14381E]">
+            <span>Payable Amount</span>
+            <span id="checkout-payable-total">NPR 585</span>
+          </div>
+
+          <button type="submit"
+            class="w-full bg-[#2E7D32] hover:bg-[#236327] text-white font-bold text-sm uppercase tracking-wider py-3 rounded-xl transition">
+            Place Fresh Order
+          </button>
+        </form>
+      </div>
+
+      <!-- Success State -->
+      <div id="checkout-success-view" class="hidden text-center py-4 space-y-4">
+        <div class="w-16 h-16 rounded-full bg-[#EAF4EC] text-[#2E7D32] flex items-center justify-center mx-auto">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M20 6 9 17l-5-5"/>
+          </svg>
+        </div>
+        <div>
+          <h4 class="text-xl font-extrabold text-[#14381E]">Order Confirmed!</h4>
+          <p class="text-xs sm:text-sm text-gray-600 mt-1">
+            Order <strong class="text-[#1A1A1A]">#FM-84920</strong> is being hand-picked by our freshness team.
+          </p>
+        </div>
+        <button onclick="closeCheckoutModal()"
+          class="bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl transition">
+          Continue Shopping
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       12. TOAST NOTIFICATION BANNER
+  ========================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
