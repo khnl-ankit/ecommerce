@@ -1,4 +1,4 @@
-﻿// ---------------------------------------------------------
+// ---------------------------------------------------------
 // 1. CURRENCY FORMATTING (NPR)
 // ---------------------------------------------------------
 const FREE_DELIVERY_THRESHOLD_NPR = 5500;
@@ -6,6 +6,15 @@ const DELIVERY_FEE_NPR = 150;
 
 function formatPrice(nprAmount) {
   return `NPR ${Math.round(nprAmount).toLocaleString()}`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // ---------------------------------------------------------
@@ -58,9 +67,9 @@ function setHeroSlide(index) {
 }
 
 // ---------------------------------------------------------
-// 3. PRODUCT CATALOG DATA (6 Core Best Sellers + 6 Extra)
+// 3. PRODUCT CATALOG DATA (Loaded from API with local fallback)
 // ---------------------------------------------------------
-const PRODUCTS = [
+let PRODUCTS = [
   {
     id: 1,
     name: 'Cavendish Bananas (1 Kg)',
@@ -233,12 +242,15 @@ const PRODUCTS = [
 ];
 
 // ---------------------------------------------------------
-// 4. APPLICATION STATE
+// 4. APPLICATION STATE & BACKEND API HELPERS
 // ---------------------------------------------------------
+let apiAvailable = false;
+
 let state = {
   selectedCategory: 'ALL',
   searchQuery: '',
   showAllProducts: false,
+  user: null,
   wishlist: new Set([2]),
   // Pre-populated with 2 items so badge matches screenshot ("2")
   cart: [
@@ -246,6 +258,47 @@ let state = {
     { productId: 2, qty: 1 }  // Blueberries (NPR 254)
   ]
 };
+
+async function apiRequest(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `Request failed (${response.status})`);
+  }
+  return data;
+}
+
+function applyServerSessionState(payload) {
+  state.user = payload.user || null;
+  if (Array.isArray(payload.cart)) {
+    state.cart = payload.cart;
+  }
+  if (Array.isArray(payload.wishlist)) {
+    state.wishlist = new Set(payload.wishlist);
+  }
+  updateAccountUI();
+  updateCartUI();
+  renderProducts();
+}
+
+async function syncCartItemToBackend(productId, qty) {
+  if (!apiAvailable) return;
+  try {
+    const data = await apiRequest('/api/cart', {
+      method: 'PUT',
+      body: JSON.stringify({ productId, qty })
+    });
+    if (Array.isArray(data.cart)) {
+      state.cart = data.cart;
+    }
+  } catch (err) {
+    showToast(err.message);
+  }
+}
 
 // ---------------------------------------------------------
 // 5. RENDER PRODUCT GRIDS (CATALOG, OFFERS, NEW ARRIVALS)
@@ -518,31 +571,37 @@ function addToCart(productId, qty = 1) {
   } else {
     state.cart.push({ productId, qty });
   }
+  const updatedQty = state.cart.find((item) => item.productId === productId).qty;
   const product = PRODUCTS.find((p) => p.id === productId);
   updateCartUI();
   renderProducts();
   showToast(`Added "${product.name}" to your basket`);
+  syncCartItemToBackend(productId, updatedQty);
 }
 
 function updateCartQty(productId, delta) {
   const idx = state.cart.findIndex((item) => item.productId === productId);
   if (idx === -1) return;
 
-  state.cart[idx].qty += delta;
-  if (state.cart[idx].qty <= 0) {
+  const newQty = state.cart[idx].qty + delta;
+  if (newQty <= 0) {
     state.cart.splice(idx, 1);
+  } else {
+    state.cart[idx].qty = newQty;
   }
   updateCartUI();
   renderProducts();
+  syncCartItemToBackend(productId, Math.max(0, newQty));
 }
 
 function removeFromCart(productId) {
   state.cart = state.cart.filter((item) => item.productId !== productId);
   updateCartUI();
   renderProducts();
+  syncCartItemToBackend(productId, 0);
 }
 
-function toggleWishlist(productId) {
+async function toggleWishlist(productId) {
   const product = PRODUCTS.find((p) => p.id === productId);
   if (state.wishlist.has(productId)) {
     state.wishlist.delete(productId);
@@ -552,6 +611,21 @@ function toggleWishlist(productId) {
     showToast(`Saved "${product.name}" to wishlist`);
   }
   renderProducts();
+
+  if (apiAvailable) {
+    try {
+      const data = await apiRequest('/api/wishlist/toggle', {
+        method: 'POST',
+        body: JSON.stringify({ productId })
+      });
+      if (Array.isArray(data.wishlist)) {
+        state.wishlist = new Set(data.wishlist);
+        renderProducts();
+      }
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
 }
 
 function updateCartUI() {
@@ -706,7 +780,15 @@ function closeQuickView() {
 }
 
 function openCheckoutModal() {
+  if (state.cart.length === 0) {
+    showToast('Add items to your basket before checking out');
+    return;
+  }
   toggleCartDrawer(false);
+  if (state.user && state.user.name) {
+    const nameInput = document.getElementById('checkout-name');
+    if (nameInput) nameInput.value = state.user.name;
+  }
   document.getElementById('checkout-form-view').classList.remove('hidden');
   document.getElementById('checkout-success-view').classList.add('hidden');
   const modal = document.getElementById('checkout-modal');
@@ -720,13 +802,237 @@ function closeCheckoutModal() {
   modal.classList.remove('flex');
 }
 
-function submitDemoOrder(e) {
+async function submitOrder(e) {
   e.preventDefault();
-  document.getElementById('checkout-form-view').classList.add('hidden');
-  document.getElementById('checkout-success-view').classList.remove('hidden');
-  state.cart = [];
-  updateCartUI();
-  renderProducts();
+  const customerName = document.getElementById('checkout-name').value.trim();
+  const address = document.getElementById('checkout-address').value.trim();
+  const deliverySlot = document.getElementById('checkout-slot').value;
+  const paymentMethod = document.getElementById('checkout-payment').value;
+  const submitBtn = document.getElementById('checkout-submit-btn');
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Placing Order...';
+  }
+
+  try {
+    let orderCode = `#FM-${Math.floor(10000 + Math.random() * 89999)}`;
+    if (apiAvailable) {
+      const data = await apiRequest('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify({ customerName, address, deliverySlot, paymentMethod })
+      });
+      orderCode = data.order.orderCode;
+    }
+
+    document.getElementById('checkout-order-code').textContent = orderCode;
+    document.getElementById('checkout-form-view').classList.add('hidden');
+    document.getElementById('checkout-success-view').classList.remove('hidden');
+    state.cart = [];
+    updateCartUI();
+    renderProducts();
+    showToast(`Order ${orderCode} placed successfully!`);
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Place Fresh Order';
+    }
+  }
+}
+
+// ---------------------------------------------------------
+// ACCOUNT, AUTH & ORDER HISTORY MODALS
+// ---------------------------------------------------------
+function updateAccountUI() {
+  const label = document.getElementById('account-label');
+  const authView = document.getElementById('account-auth-view');
+  const profileView = document.getElementById('account-profile-view');
+  if (!label || !authView || !profileView) return;
+
+  if (state.user) {
+    const firstName = state.user.name.split(' ')[0];
+    label.textContent = firstName;
+    authView.classList.add('hidden');
+    profileView.classList.remove('hidden');
+    document.getElementById('profile-name').textContent = state.user.name;
+    document.getElementById('profile-email').textContent = state.user.email;
+    document.getElementById('profile-avatar').textContent = firstName.charAt(0).toUpperCase();
+  } else {
+    label.textContent = 'Guest';
+    authView.classList.remove('hidden');
+    profileView.classList.add('hidden');
+  }
+}
+
+function openAccountModal() {
+  updateAccountUI();
+  const modal = document.getElementById('account-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeAccountModal() {
+  const modal = document.getElementById('account-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function switchAuthTab(tab) {
+  const loginForm = document.getElementById('login-form');
+  const registerForm = document.getElementById('register-form');
+  const loginTab = document.getElementById('auth-tab-login');
+  const registerTab = document.getElementById('auth-tab-register');
+
+  const activeCls = 'flex-1 py-2 text-xs font-bold rounded-lg bg-white text-[#14381E] shadow-sm transition';
+  const inactiveCls = 'flex-1 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition';
+
+  if (tab === 'register') {
+    loginForm.classList.add('hidden');
+    registerForm.classList.remove('hidden');
+    registerTab.className = activeCls;
+    loginTab.className = inactiveCls;
+  } else {
+    registerForm.classList.add('hidden');
+    loginForm.classList.remove('hidden');
+    loginTab.className = activeCls;
+    registerTab.className = inactiveCls;
+  }
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  if (!apiAvailable) {
+    showToast('Start server.py to sign in with the backend');
+    return;
+  }
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  try {
+    const payload = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+    e.target.reset();
+    applyServerSessionState(payload);
+    closeAccountModal();
+    showToast(`Welcome back, ${payload.user.name}!`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function handleRegister(e) {
+  e.preventDefault();
+  if (!apiAvailable) {
+    showToast('Start server.py to create an account');
+    return;
+  }
+  const name = document.getElementById('register-name').value.trim();
+  const email = document.getElementById('register-email').value.trim();
+  const password = document.getElementById('register-password').value;
+  try {
+    const payload = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password })
+    });
+    e.target.reset();
+    applyServerSessionState(payload);
+    closeAccountModal();
+    showToast(`Account created! Welcome, ${payload.user.name}`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function handleLogout() {
+  if (!apiAvailable) return;
+  try {
+    const payload = await apiRequest('/api/auth/logout', { method: 'POST' });
+    applyServerSessionState(payload);
+    closeAccountModal();
+    showToast('Signed out');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function openOrdersModal() {
+  const modal = document.getElementById('orders-modal');
+  const container = document.getElementById('orders-list-container');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  if (!apiAvailable) {
+    container.innerHTML = `
+      <div class="text-center py-8 text-xs text-gray-500">
+        Run <code class="bg-gray-100 px-1.5 py-0.5 rounded">python server.py</code> to view saved orders.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `<p class="text-xs text-gray-500 text-center py-6">Loading orders...</p>`;
+  try {
+    const data = await apiRequest('/api/orders');
+    const orders = data.orders || [];
+    if (orders.length === 0) {
+      container.innerHTML = `
+        <div class="text-center py-8 space-y-2">
+          <p class="text-sm font-bold text-gray-800">No orders placed yet</p>
+          <p class="text-xs text-gray-500">Add groceries to your basket and place an order to see it here.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = orders
+      .map(
+        (order) => `
+          <div class="border border-gray-200 rounded-xl p-4 space-y-2.5 bg-[#F9FAF9]">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-sm font-extrabold text-[#14381E]">${escapeHtml(order.orderCode)}</span>
+                <p class="text-[11px] text-gray-500">${escapeHtml(new Date(order.createdAt).toLocaleString())}</p>
+              </div>
+              <span class="bg-[#EAF4EC] text-[#2E7D32] text-[10px] font-bold px-2.5 py-1 rounded-full">
+                ${escapeHtml(order.status)}
+              </span>
+            </div>
+            <div class="text-xs text-gray-600 space-y-0.5">
+              <p><strong class="text-gray-800">Deliver to:</strong> ${escapeHtml(order.customerName)} — ${escapeHtml(order.address)}</p>
+              <p><strong class="text-gray-800">Slot:</strong> ${escapeHtml(order.deliverySlot)} &bull; ${escapeHtml(order.paymentMethod)}</p>
+            </div>
+            <div class="border-t border-gray-200 pt-2 space-y-1">
+              ${order.items
+                .map(
+                  (item) => `
+                    <div class="flex justify-between text-xs text-gray-700">
+                      <span>${item.qty} &times; ${escapeHtml(item.name)}</span>
+                      <span class="font-semibold">${formatPrice(item.unitPriceNPR * item.qty)}</span>
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+            <div class="border-t border-gray-200 pt-2 flex justify-between text-xs font-extrabold text-[#14381E]">
+              <span>Total Paid (incl. delivery)</span>
+              <span>${formatPrice(order.totalNPR)}</span>
+            </div>
+          </div>
+        `
+      )
+      .join('');
+  } catch (err) {
+    container.innerHTML = `<p class="text-xs text-red-600 text-center py-6">${err.message}</p>`;
+  }
+}
+
+function closeOrdersModal() {
+  const modal = document.getElementById('orders-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
 }
 
 function setLanguage(lang) {
@@ -757,8 +1063,30 @@ function toggleMobileSearch() {
   }
 }
 
-function handleNewsletter(e) {
+async function handleNewsletter(e) {
   e.preventDefault();
+  const input = e.target.querySelector('input[type="email"]');
+  const email = input ? input.value.trim() : '';
+
+  if (apiAvailable && email) {
+    try {
+      const data = await apiRequest('/api/newsletter', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      });
+      e.target.reset();
+      showToast(
+        data.alreadySubscribed
+          ? 'You are already subscribed to Fresh Mart deals!'
+          : 'Subscribed! Use code FRESH10 at checkout.'
+      );
+      return;
+    } catch (err) {
+      showToast(err.message);
+      return;
+    }
+  }
+
   e.target.reset();
   showToast('Subscribed! Use code FRESH10 at checkout.');
 }
@@ -781,8 +1109,27 @@ function showToast(message) {
 // ---------------------------------------------------------
 // 9. INITIALIZE STOREFRONT ON LOAD
 // ---------------------------------------------------------
+async function bootstrapBackend() {
+  try {
+    const [productsData, stateData] = await Promise.all([
+      apiRequest('/api/products'),
+      apiRequest('/api/state')
+    ]);
+    apiAvailable = true;
+    if (Array.isArray(productsData.products) && productsData.products.length > 0) {
+      PRODUCTS = productsData.products;
+    }
+    applyServerSessionState(stateData);
+  } catch {
+    // Graceful static fallback when opened without server.py
+    apiAvailable = false;
+  }
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('free-delivery-threshold').textContent = formatPrice(FREE_DELIVERY_THRESHOLD_NPR);
+  updateAccountUI();
   renderProducts();
   updateCartUI();
+  bootstrapBackend();
 });

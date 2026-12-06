@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
@@ -75,12 +75,19 @@
         <span class="text-white/25">|</span>
 
         <!-- Account Button -->
-        <gtibutton onclick="showToast('Demo Account: Signed in as Guest Shopper')" aria-label="User Account"
-          class="p-1 text-white/90 hover:text-[#A5D6A7] transition rounded-full">
+        <button id="account-btn" onclick="openAccountModal()" aria-label="User Account"
+          class="inline-flex items-center gap-1.5 px-2 py-1 text-white/90 hover:text-[#A5D6A7] transition rounded-full">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
             <circle cx="12" cy="7" r="4"/>
           </svg>
+          <span id="account-label" class="hidden sm:inline text-xs font-medium">Guest</span>
+        </button>
+
+        <!-- Order History Button -->
+        <button onclick="openOrdersModal()" aria-label="My Orders" title="My Orders"
+          class="hidden sm:inline-flex items-center gap-1 px-2 py-1 text-white/85 hover:text-[#A5D6A7] transition text-xs font-medium">
+          Orders
         </button>
 
         <!-- Top Bar Cart Button -->
@@ -724,7 +731,7 @@
             <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Delivery Areas</a></li>
             <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Freshness Policy</a></li>
             <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Returns &amp; Refunds</a></li>
-            <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Track Order</a></li>
+            <li><button onclick="openOrdersModal()" class="hover:text-[#2E7D32] transition">Track Order</button></li>
           </ul>
         </div>
 
@@ -851,21 +858,21 @@
           <button onclick="closeCheckoutModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
         </div>
 
-        <form onsubmit="submitDemoOrder(event)" class="space-y-3.5">
+        <form onsubmit="submitOrder(event)" class="space-y-3.5">
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Full Name</label>
-            <input type="text" required value="Ankit Khanal"
+            <input id="checkout-name" type="text" required value="Ankit Khanal"
               class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Delivery Address</label>
-            <input type="text" required value="Apt 402, Green Park Residences, Dubai Marina"
+            <input id="checkout-address" type="text" required value="Baneshwor, Kathmandu"
               class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Delivery Slot</label>
-              <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
+              <select id="checkout-slot" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
                 <option>Today, Within 90 Mins</option>
                 <option>Today, 6:00 PM – 8:00 PM</option>
                 <option>Tomorrow Morning</option>
@@ -873,9 +880,9 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Method</label>
-              <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
+              <select id="checkout-payment" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
                 <option>Card on Delivery</option>
-                <option>Apple Pay / Card</option>
+                <option>Fonepay / QR</option>
                 <option>Cash on Delivery</option>
               </select>
             </div>
@@ -886,7 +893,7 @@
             <span id="checkout-payable-total">NPR 585</span>
           </div>
 
-          <button type="submit"
+          <button id="checkout-submit-btn" type="submit"
             class="w-full bg-[#2E7D32] hover:bg-[#236327] text-white font-bold text-sm uppercase tracking-wider py-3 rounded-xl transition">
             Place Fresh Order
           </button>
@@ -903,19 +910,146 @@
         <div>
           <h4 class="text-xl font-extrabold text-[#14381E]">Order Confirmed!</h4>
           <p class="text-xs sm:text-sm text-gray-600 mt-1">
-            Order <strong class="text-[#1A1A1A]">#FM-84920</strong> is being hand-picked by our freshness team.
+            Order <strong id="checkout-order-code" class="text-[#1A1A1A]">#FM-10001</strong> is being hand-picked by our freshness team.
           </p>
         </div>
-        <button onclick="closeCheckoutModal()"
-          class="bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl transition">
-          Continue Shopping
-        </button>
+        <div class="flex items-center justify-center gap-2.5">
+          <button onclick="closeCheckoutModal(); openOrdersModal();"
+            class="bg-[#EAF4EC] hover:bg-[#dceee0] text-[#14381E] text-xs font-bold uppercase tracking-wider px-5 py-3 rounded-xl transition">
+            View Orders
+          </button>
+          <button onclick="closeCheckoutModal()"
+            class="bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl transition">
+            Continue Shopping
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- =========================================================
-       12. TOAST NOTIFICATION BANNER
+       12. ACCOUNT / LOGIN MODAL
+  ========================================================== -->
+  <div id="account-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl animate-fade-up relative">
+      <button onclick="closeAccountModal()" aria-label="Close Account Modal"
+        class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+
+      <!-- Guest Auth View -->
+      <div id="account-auth-view">
+        <h3 class="text-lg font-extrabold text-[#14381E]">Fresh Mart Account</h3>
+        <p class="text-xs text-gray-500 mt-0.5">Sign in or create an account to save your basket, wishlist, and orders.</p>
+
+        <div class="flex gap-2 mt-4 bg-[#F6F7F6] p-1 rounded-xl">
+          <button id="auth-tab-login" type="button" onclick="switchAuthTab('login')"
+            class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-[#14381E] shadow-sm transition">
+            Sign In
+          </button>
+          <button id="auth-tab-register" type="button" onclick="switchAuthTab('register')"
+            class="flex-1 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition">
+            Create Account
+          </button>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3 mt-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Email</label>
+            <input id="login-email" type="email" required placeholder="you@example.com"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Password</label>
+            <input id="login-password" type="password" required minlength="4" placeholder="••••••••"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <button type="submit"
+            class="w-full bg-[#2E7D32] hover:bg-[#236327] text-white font-bold text-xs uppercase tracking-wider py-3 rounded-xl transition">
+            Sign In
+          </button>
+        </form>
+
+        <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3 mt-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Full Name</label>
+            <input id="register-name" type="text" required minlength="2" placeholder="Ankit Khanal"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Email</label>
+            <input id="register-email" type="email" required placeholder="you@example.com"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Password</label>
+            <input id="register-password" type="password" required minlength="4" placeholder="At least 4 characters"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <button type="submit"
+            class="w-full bg-[#2E7D32] hover:bg-[#236327] text-white font-bold text-xs uppercase tracking-wider py-3 rounded-xl transition">
+            Create Account
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <span>Shopping as Guest</span>
+          <button type="button" onclick="closeAccountModal(); openOrdersModal();" class="font-semibold text-[#2E7D32] hover:underline">
+            View Guest Orders
+          </button>
+        </div>
+      </div>
+
+      <!-- Signed-in Profile View -->
+      <div id="account-profile-view" class="hidden space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full bg-[#EAF4EC] text-[#2E7D32] flex items-center justify-center font-extrabold text-lg" id="profile-avatar">
+            A
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-[#14381E]" id="profile-name">Ankit Khanal</h3>
+            <p class="text-xs text-gray-500" id="profile-email">ankit@example.com</p>
+          </div>
+        </div>
+
+        <div class="bg-[#F6F7F6] rounded-xl p-3.5 text-xs text-gray-600 space-y-1">
+          <p>Your basket, wishlist, and order history are synced to your account.</p>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeAccountModal(); openOrdersModal();"
+            class="flex-1 bg-[#EAF4EC] hover:bg-[#dceee0] text-[#14381E] font-bold text-xs uppercase tracking-wider py-3 rounded-xl transition">
+            My Orders
+          </button>
+          <button type="button" onclick="handleLogout()"
+            class="flex-1 bg-gray-100 hover:bg-red-50 text-gray-700 hover:text-red-600 font-bold text-xs uppercase tracking-wider py-3 rounded-xl transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       13. ORDER HISTORY MODAL
+  ========================================================== -->
+  <div id="orders-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl animate-fade-up relative overflow-hidden">
+      <div class="px-6 py-4 bg-[#14381E] text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Your Orders</h3>
+          <p class="text-[11px] text-white/75">Recent orders placed on Fresh Mart</p>
+        </div>
+        <button onclick="closeOrdersModal()" aria-label="Close Orders Modal"
+          class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition text-lg leading-none">&times;</button>
+      </div>
+
+      <div id="orders-list-container" class="p-5 overflow-y-auto space-y-3 flex-1">
+        <!-- Dynamically rendered -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       14. TOAST NOTIFICATION BANNER
   ========================================================== -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
