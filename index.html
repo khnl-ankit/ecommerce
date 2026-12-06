@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FRESH MART — Grocery &amp; More | Online Store Prototype</title>
+  <title>FATAFAT — Fresh Mart Marketplace | Shop, Track &amp; Order</title>
 
   <!-- Google Fonts: Inter & Playfair Display -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -85,9 +85,15 @@
         </button>
 
         <!-- Order History Button -->
-        <button onclick="openOrdersModal()" aria-label="My Orders" title="My Orders"
+        <button onclick="openOrdersModal()" aria-label="My Orders" title="Track Orders"
           class="hidden sm:inline-flex items-center gap-1 px-2 py-1 text-white/85 hover:text-[#A5D6A7] transition text-xs font-medium">
           Orders
+        </button>
+
+        <!-- Request Help Button -->
+        <button onclick="openHelpModal()" aria-label="Request Help" title="Customer Support"
+          class="hidden sm:inline-flex items-center gap-1 px-2 py-1 text-white/85 hover:text-[#A5D6A7] transition text-xs font-medium">
+          Help
         </button>
 
         <!-- Top Bar Cart Button -->
@@ -143,8 +149,8 @@
             </svg>
           </div>
           <div class="leading-none">
-            <span class="block text-base sm:text-[19px] font-extrabold tracking-tight text-[#14381E]">FRESH MART</span>
-            <span class="block text-[9px] sm:text-[10px] font-semibold tracking-[0.18em] text-[#666666] mt-0.5">GROCERY &amp; MORE</span>
+            <span class="block text-base sm:text-[19px] font-extrabold tracking-tight text-[#14381E]">FATAFAT</span>
+            <span class="block text-[9px] sm:text-[10px] font-semibold tracking-[0.18em] text-[#666666] mt-0.5">FRESH MART &amp; SHOPS</span>
           </div>
         </a>
       </div>
@@ -589,6 +595,29 @@
     </section>
 
     <!-- =========================================================
+         6B. "DISCOVER PARTNER SHOPS" SECTION
+    ========================================================== -->
+    <section id="shops-section" class="space-y-4 pt-1 scroll-mt-24">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide uppercase text-[#1A1A1A]">
+            DISCOVER SHOPS
+          </h2>
+          <span class="bg-[#EAF4EC] text-[#14381E] text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+            LOCAL PARTNERS
+          </span>
+        </div>
+        <button onclick="filterByShop('ALL')" class="text-xs font-bold tracking-wider uppercase text-[#666666] hover:text-[#2E7D32] transition">
+          ALL SHOPS
+        </button>
+      </div>
+
+      <div id="shops-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Dynamically rendered via JavaScript -->
+      </div>
+    </section>
+
+    <!-- =========================================================
          7. "BEST SELLERS" & INTERACTIVE CATALOG SECTION
     ========================================================== -->
     <section id="best-sellers-section" class="space-y-5 pt-2 scroll-mt-24">
@@ -732,6 +761,8 @@
             <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Freshness Policy</a></li>
             <li><a href="#best-sellers-section" class="hover:text-[#2E7D32] transition">Returns &amp; Refunds</a></li>
             <li><button onclick="openOrdersModal()" class="hover:text-[#2E7D32] transition">Track Order</button></li>
+            <li><button onclick="openHelpModal()" class="hover:text-[#2E7D32] transition">Request Help</button></li>
+            <li class="pt-1 border-t border-gray-200/80"><a href="choose.html" class="hover:text-[#2E7D32] font-semibold transition">Choose Portal</a></li>
           </ul>
         </div>
 
@@ -851,7 +882,7 @@
        11. CHECKOUT ORDER CONFIRMATION MODAL
   ========================================================== -->
   <div id="checkout-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl animate-fade-up">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 sm:p-7 shadow-2xl animate-fade-up">
       <div id="checkout-form-view">
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-extrabold text-[#14381E]">Express Checkout</h3>
@@ -865,9 +896,20 @@
               class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
           </div>
           <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Delivery Zone</label>
+            <select id="checkout-zone" onchange="updateCheckoutZoneTotal()"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
+              <option value="1">Kathmandu Core (NPR 100 delivery)</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Delivery Address</label>
             <input id="checkout-address" type="text" required value="Baneshwor, Kathmandu"
               class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+            <div id="checkout-map"
+              class="mt-2 w-full h-40 rounded-xl bg-[#EAF4EC] border border-gray-200 flex items-center justify-center text-[11px] text-gray-500">
+              Loading Google Map pin picker...
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -1049,11 +1091,66 @@
   </div>
 
   <!-- =========================================================
-       14. TOAST NOTIFICATION BANNER
+       14. REQUEST HELP / CUSTOMER SUPPORT MODAL
+  ========================================================== -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl animate-fade-up overflow-hidden">
+      <div class="px-6 py-4 bg-[#14381E] text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Request Help &amp; Support</h3>
+          <p class="text-[11px] text-white/75">Need help with an order, item, or delivery?</p>
+        </div>
+        <button onclick="closeHelpModal()" aria-label="Close Help Modal"
+          class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition text-lg leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <form onsubmit="submitSupportTicket(event)" class="space-y-3 bg-[#F6F7F6] p-4 rounded-xl border border-gray-200/70">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Your Name</label>
+              <input id="help-name" type="text" required placeholder="Ankit Khanal"
+                class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Order Code (Optional)</label>
+              <input id="help-order-code" type="text" placeholder="#FM-10001"
+                class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Subject</label>
+            <input id="help-subject" type="text" required minlength="2" placeholder="Delivery delay, missing item, refund..."
+              class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Message</label>
+            <textarea id="help-message" rows="2" required minlength="4" placeholder="Describe how our FATAFAT team can help..."
+              class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#2E7D32]"></textarea>
+          </div>
+          <button type="submit"
+            class="w-full bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold uppercase tracking-wider py-2.5 rounded-lg transition">
+            Submit Help Request
+          </button>
+        </form>
+
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#14381E]">Your Support Tickets</h4>
+          <div id="help-tickets-list" class="space-y-2.5">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       15. TOAST NOTIFICATION BANNER
   ========================================================== -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Application Logic -->
   <script src="app.js"></script>
+  <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao&libraries=places&callback=initMap"></script>
 </body>
 </html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FATAFAT — Supplier Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-[#F6F7F6] text-[#1A1A1A] font-sans antialiased min-h-screen">
+
+  <!-- =========================================================
+       SUPPLIER LOGIN VIEW
+  ========================================================== -->
+  <main id="supplier-login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-7 sm:p-8 shadow-lg border border-gray-200/80 space-y-5 animate-fade-up">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-[#EAF4EC] flex items-center justify-center text-[#2E7D32] font-extrabold">
+          SHOP
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold text-[#14381E]">FATAFAT SUPPLIER PORTAL</h1>
+          <p class="text-xs text-gray-500">Shop owner &amp; staff dashboard</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleSupplierLogin(event)" class="space-y-3.5">
+        <div>
+          <label for="supplier-email" class="block text-xs font-semibold text-gray-700 mb-1">Shop Email</label>
+          <input id="supplier-email" type="email" required value="freshmart@fatafat.np"
+            class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#2E7D32]" />
+        </div>
+        <div>
+          <label for="supplier-passcode" class="block text-xs font-semibold text-gray-700 mb-1">Passcode</label>
+          <input id="supplier-passcode" type="password" required value="shop123"
+            class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#2E7D32]" />
+        </div>
+        <button type="submit"
+          class="w-full bg-[#2E7D32] hover:bg-[#236327] text-white font-bold text-xs uppercase tracking-wider py-3 rounded-xl transition">
+          Sign In to Shop Dashboard
+        </button>
+      </form>
+
+      <div class="bg-[#EAF4EC]/70 rounded-xl p-3 text-xs text-[#14381E] space-y-2">
+        <p class="font-semibold">Quick Demo Shops (passcode: <code>shop123</code>):</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="fillSupplierDemo('freshmart@fatafat.np')"
+            class="bg-white border border-gray-200 px-2.5 py-1 rounded-lg font-semibold hover:border-[#2E7D32]">
+            Fresh Mart Central
+          </button>
+          <button type="button" onclick="fillSupplierDemo('himalayan@fatafat.np')"
+            class="bg-white border border-gray-200 px-2.5 py-1 rounded-lg font-semibold hover:border-[#2E7D32]">
+            Himalayan Organic Hub
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-gray-500 pt-1">
+        <a href="/index.html" class="hover:text-[#2E7D32] font-semibold">Storefront</a>
+        <a href="/rider.html" class="hover:text-[#2E7D32] font-semibold">Rider Portal</a>
+        <a href="/admin.html" class="hover:text-[#2E7D32] font-semibold">Admin Ops</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       SUPPLIER DASHBOARD VIEW
+  ========================================================== -->
+  <div id="supplier-dashboard-view" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-[#14381E] text-white border-b border-white/10">
+      <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="header-shop-logo" src="" alt="Shop Logo"
+            onerror="this.src='https://placehold.co/80x80/EAF4EC/2E7D32?text=Shop'"
+            class="w-9 h-9 rounded-xl object-cover bg-white/10 shrink-0" />
+          <div class="min-w-0">
+            <span id="header-shop-name" class="block text-sm sm:text-base font-extrabold truncate">Shop Dashboard</span>
+            <span class="block text-[10px] text-white/75 tracking-wider uppercase">FATAFAT Supplier Portal</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <a href="/index.html" target="_blank"
+            class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+            Storefront
+          </a>
+          <button onclick="openSupplierProductModal()"
+            class="bg-[#2E7D32] hover:bg-[#43A047] text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">
+            + Add Product
+          </button>
+          <button onclick="handleSupplierLogout()"
+            class="text-xs font-semibold text-white/80 hover:text-white px-2.5 py-2 rounded-lg hover:bg-white/10 transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-[1320px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1">
+      <!-- KPI Cards -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Shop Products</p>
+          <p id="sup-stat-products" class="text-2xl font-extrabold text-[#14381E] mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Low Stock (&le;10)</p>
+          <p id="sup-stat-lowstock" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Pending Orders</p>
+          <p id="sup-stat-pending" class="text-2xl font-extrabold text-[#2E7D32] mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500">Gross Sales</p>
+          <p id="sup-stat-sales" class="text-2xl font-extrabold text-[#14381E] mt-1">NPR 0</p>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div class="inline-flex bg-white border border-gray-200 rounded-xl p-1">
+          <button id="sup-tab-orders-btn" onclick="switchSupplierTab('orders')"
+            class="px-4 py-2 text-xs font-bold rounded-lg bg-[#14381E] text-white transition">
+            Incoming Orders
+          </button>
+          <button id="sup-tab-products-btn" onclick="switchSupplierTab('products')"
+            class="px-4 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition">
+            Products &amp; Stock
+          </button>
+          <button id="sup-tab-profile-btn" onclick="switchSupplierTab('profile')"
+            class="px-4 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition">
+            Shop Profile
+          </button>
+        </div>
+
+        <button onclick="loadSupplierState()" class="text-xs font-semibold text-[#2E7D32] hover:underline">
+          Refresh
+        </button>
+      </div>
+
+      <!-- INCOMING ORDERS TAB -->
+      <section id="sup-orders-tab" class="space-y-3">
+        <div id="sup-orders-list" class="space-y-3"></div>
+      </section>
+
+      <!-- PRODUCTS & STOCK TAB -->
+      <section id="sup-products-tab" class="hidden space-y-4">
+        <div id="sup-products-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- SHOP PROFILE TAB -->
+      <section id="sup-profile-tab" class="hidden">
+        <form onsubmit="saveShopProfile(event)" class="bg-white rounded-2xl border border-gray-200/80 p-6 max-w-2xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-[#14381E]">Manage Shop Profile</h2>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="shop-is-open" type="checkbox" class="w-4 h-4 accent-[#2E7D32]" />
+              <span class="text-xs font-bold text-[#14381E]">Shop Open for Orders</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Shop Name</label>
+              <input id="shop-name" type="text" required
+                class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Owner / Manager</label>
+              <input id="shop-owner" type="text" required
+                class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Phone</label>
+              <input id="shop-phone" type="text" required
+                class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Primary Zone</label>
+              <select id="shop-zone"
+                class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]"></select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Pickup Address</label>
+            <input id="shop-address" type="text" required
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Logo URL</label>
+            <input id="shop-logo" type="text"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Shop Description</label>
+            <textarea id="shop-description" rows="2"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]"></textarea>
+          </div>
+
+          <button type="submit"
+            class="bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl transition">
+            Save Shop Profile
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- PRODUCT MODAL -->
+  <div id="sup-product-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-[#14381E] text-white flex items-center justify-between">
+        <h2 id="sup-modal-title" class="text-base font-bold">Edit Shop Product</h2>
+        <button onclick="closeSupplierProductModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <form id="sup-product-form" onsubmit="saveSupplierProduct(event)" class="p-6 overflow-y-auto space-y-4">
+        <input type="hidden" id="sup-edit-id" />
+
+        <div class="bg-[#F6F7F6] rounded-xl p-3.5 flex gap-3.5 items-center">
+          <img id="sup-image-preview" src="" alt="Preview"
+            onerror="this.src='https://placehold.co/150x150/EAF4EC/2E7D32?text=Pic'"
+            class="w-20 h-20 rounded-xl object-cover bg-white border border-gray-200 shrink-0" />
+          <div class="flex-1 space-y-2">
+            <input id="sup-edit-image" type="text" required oninput="document.getElementById('sup-image-preview').src=this.value"
+              placeholder="Image URL"
+              class="w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-[#2E7D32]" />
+            <label class="cursor-pointer inline-block bg-white hover:bg-[#EAF4EC] border border-gray-200 text-[#14381E] text-xs font-semibold px-3 py-1 rounded-lg">
+              Upload Picture
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange="uploadSupplierImage(event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Product Name</label>
+            <input id="sup-edit-name" type="text" required
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Category</label>
+            <select id="sup-edit-category"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
+              <option value="Fresh Fruits">Fresh Fruits</option>
+              <option value="Fresh Vegetables">Fresh Vegetables</option>
+              <option value="Dairy & Eggs">Dairy &amp; Eggs</option>
+              <option value="Rice & Grains">Rice &amp; Grains</option>
+              <option value="Cooking Essentials">Cooking Essentials</option>
+              <option value="Beverages">Beverages</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#EAF4EC]/50 p-3.5 rounded-xl">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Price (NPR)</label>
+            <input id="sup-edit-price" type="number" min="1" required
+              class="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Original NPR</label>
+            <input id="sup-edit-original" type="number" min="0"
+              class="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Stock Qty</label>
+            <input id="sup-edit-stock" type="number" min="0" required
+              class="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Offer Label</label>
+            <input id="sup-edit-offer-label" type="text" placeholder="15% OFF"
+              class="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 text-xs font-bold text-[#14381E]">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="sup-edit-is-offer" type="checkbox" class="w-4 h-4 accent-[#2E7D32]" />
+            <span>On Offer / Discount</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="sup-edit-is-new" type="checkbox" class="w-4 h-4 accent-[#2E7D32]" />
+            <span>New Arrival</span>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Description</label>
+          <textarea id="sup-edit-description" rows="2"
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSupplierProductModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-[#2E7D32] text-white text-xs font-bold uppercase">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <script src="supplier.js"></script>
+</body>
+</html>

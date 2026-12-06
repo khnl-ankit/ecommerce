@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FATAFAT — Operations Admin Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(20, 56, 30, 0.06)',
+            card: '0 2px 10px rgba(0, 0, 0, 0.03)',
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-[#F6F7F6] text-[#1A1A1A] font-sans antialiased min-h-screen">
+
+  <!-- =========================================================
+       ADMIN LOGIN GATE
+  ========================================================== -->
+  <main id="admin-login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-7 sm:p-8 shadow-soft border border-gray-200/80 space-y-5 animate-fade-up">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-[#EAF4EC] flex items-center justify-center text-[#2E7D32]">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold text-[#14381E]">FATAFAT OPERATIONS ADMIN</h1>
+          <p class="text-xs text-gray-500">Marketplace, orders, riders, zones, settlements &amp; support</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label for="admin-passcode" class="block text-xs font-semibold text-gray-700 mb-1.5">Operations Passcode</label>
+          <input id="admin-passcode" type="password" required placeholder="Enter admin passcode"
+            class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#2E7D32]" />
+        </div>
+        <button type="submit"
+          class="w-full bg-[#2E7D32] hover:bg-[#236327] text-white font-bold text-xs uppercase tracking-wider py-3 rounded-xl transition">
+          Unlock Operations Panel
+        </button>
+      </form>
+
+      <div class="bg-[#EAF4EC]/70 rounded-xl p-3 text-xs text-[#14381E] flex items-center justify-between gap-2">
+        <span>Default passcode: <code class="font-bold">admin123</code></span>
+        <a href="/index.html" class="font-semibold text-[#2E7D32] hover:underline shrink-0">Back to Store</a>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-gray-500 pt-1">
+        <a href="/supplier.html" class="hover:text-[#2E7D32] font-semibold">Supplier Portal</a>
+        <a href="/rider.html" class="hover:text-[#2E7D32] font-semibold">Rider Portal</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       ADMIN DASHBOARD SHELL
+  ========================================================== -->
+  <div id="admin-dashboard-view" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-[#14381E] text-white border-b border-white/10">
+      <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-[#81C784] font-extrabold text-xs">
+            OPS
+          </div>
+          <div>
+            <span class="block text-sm sm:text-base font-extrabold tracking-tight">FATAFAT OPERATIONS</span>
+            <span class="block text-[10px] text-white/70 tracking-wider uppercase">Marketplace &amp; Dispatch Control</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="/index.html" target="_blank"
+            class="hidden sm:inline-flex bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+            Storefront
+          </a>
+          <a href="/supplier.html" target="_blank"
+            class="hidden md:inline-flex bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+            Supplier
+          </a>
+          <a href="/rider.html" target="_blank"
+            class="hidden md:inline-flex bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+            Rider
+          </a>
+          <button onclick="openProductModal()"
+            class="inline-flex items-center gap-1.5 bg-[#2E7D32] hover:bg-[#43A047] text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">
+            <span>+ Add Product</span>
+          </button>
+          <button onclick="handleAdminLogout()"
+            class="text-xs font-semibold text-white/80 hover:text-white px-2.5 py-2 rounded-lg hover:bg-white/10 transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1">
+      <!-- KPI Cards -->
+      <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-card">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Products</p>
+          <p id="stat-products" class="text-xl font-extrabold text-[#14381E] mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-card">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Shops</p>
+          <p id="stat-shops" class="text-xl font-extrabold text-[#2E7D32] mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-card">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Riders</p>
+          <p id="stat-riders" class="text-xl font-extrabold text-[#14381E] mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-card">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Orders</p>
+          <p id="stat-orders" class="text-xl font-extrabold text-[#14381E] mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-card">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Open Support</p>
+          <p id="stat-support" class="text-xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-card">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Gross Revenue</p>
+          <p id="stat-revenue" class="text-xl font-extrabold text-[#2E7D32] mt-1">NPR 0</p>
+        </div>
+      </section>
+
+      <!-- Tabs Navigation -->
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div class="flex flex-wrap bg-white border border-gray-200 rounded-xl p-1 shadow-card gap-1">
+          <button id="tab-products-btn" onclick="switchAdminTab('products')"
+            class="px-3.5 py-2 text-xs font-bold rounded-lg bg-[#14381E] text-white transition">
+            Products &amp; Discounts
+          </button>
+          <button id="tab-shops-btn" onclick="switchAdminTab('shops')"
+            class="px-3.5 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition">
+            Shops
+          </button>
+          <button id="tab-orders-btn" onclick="switchAdminTab('orders')"
+            class="px-3.5 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition">
+            Orders &amp; Dispatch
+          </button>
+          <button id="tab-riders-btn" onclick="switchAdminTab('riders')"
+            class="px-3.5 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition">
+            Riders
+          </button>
+          <button id="tab-zones-btn" onclick="switchAdminTab('zones')"
+            class="px-3.5 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition">
+            Zones
+          </button>
+          <button id="tab-settlements-btn" onclick="switchAdminTab('settlements')"
+            class="px-3.5 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition">
+            Commissions &amp; Settlements
+          </button>
+          <button id="tab-support-btn" onclick="switchAdminTab('support')"
+            class="px-3.5 py-2 text-xs font-bold rounded-lg text-gray-600 hover:text-[#14381E] transition">
+            Support
+          </button>
+        </div>
+
+        <button onclick="loadAdminOverview()" class="text-xs font-semibold text-[#2E7D32] hover:underline">
+          Refresh Data
+        </button>
+      </div>
+
+      <!-- 1. PRODUCTS TAB -->
+      <section id="admin-products-tab" class="space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-card flex flex-wrap items-center gap-3">
+          <input id="admin-search" type="text" placeholder="Search products by name or shop..."
+            oninput="renderAdminProducts()"
+            class="flex-1 min-w-[200px] bg-[#F6F7F6] border border-gray-200 focus:border-[#2E7D32] focus:bg-white rounded-xl px-3.5 py-2 text-sm focus:outline-none" />
+
+          <select id="admin-category-filter" onchange="renderAdminProducts()"
+            class="bg-[#F6F7F6] border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700">
+            <option value="ALL">All Categories</option>
+            <option value="Fresh Fruits">Fresh Fruits</option>
+            <option value="Fresh Vegetables">Fresh Vegetables</option>
+            <option value="Dairy & Eggs">Dairy &amp; Eggs</option>
+            <option value="Rice & Grains">Rice &amp; Grains</option>
+            <option value="Cooking Essentials">Cooking Essentials</option>
+            <option value="Beverages">Beverages</option>
+          </select>
+
+          <select id="admin-special-filter" onchange="renderAdminProducts()"
+            class="bg-[#F6F7F6] border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700">
+            <option value="ALL">All Products</option>
+            <option value="OFFERS">Offers / Discounted Only</option>
+            <option value="NEW">New Arrivals Only</option>
+          </select>
+        </div>
+
+        <div id="admin-products-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- 2. SHOPS TAB -->
+      <section id="admin-shops-tab" class="hidden space-y-5">
+        <form onsubmit="createAdminShop(event)" class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-card space-y-3">
+          <h3 class="text-sm font-extrabold text-[#14381E] uppercase tracking-wider">Onboard New Partner Shop</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <input id="new-shop-name" type="text" required placeholder="Shop Name" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-shop-owner" type="text" required placeholder="Owner Name" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-shop-email" type="email" required placeholder="shop@fatafat.np" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-shop-address" type="text" required placeholder="Address" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-shop-commission" type="number" step="0.5" min="0" max="50" value="10" placeholder="Comm %" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <button type="submit" class="bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold rounded-lg px-4 py-2">Add Shop</button>
+          </div>
+        </form>
+        <div id="admin-shops-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- 3. ORDERS & DISPATCH TAB -->
+      <section id="admin-orders-tab" class="hidden space-y-4">
+        <div id="admin-orders-list" class="space-y-3"></div>
+      </section>
+
+      <!-- 4. RIDERS TAB -->
+      <section id="admin-riders-tab" class="hidden space-y-5">
+        <form onsubmit="createAdminRider(event)" class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-card space-y-3">
+          <h3 class="text-sm font-extrabold text-[#14381E] uppercase tracking-wider">Add Delivery Rider</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <input id="new-rider-name" type="text" required placeholder="Rider Name" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-rider-phone" type="text" required placeholder="Phone (e.g. 9800000003)" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-rider-vehicle" type="text" required placeholder="Vehicle (e.g. Scooter Ba 12)" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <select id="new-rider-zone" class="border border-gray-200 rounded-lg px-3 py-2 text-xs"></select>
+            <button type="submit" class="bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold rounded-lg px-4 py-2">Add Rider</button>
+          </div>
+        </form>
+        <div id="admin-riders-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- 5. ZONES TAB -->
+      <section id="admin-zones-tab" class="hidden space-y-5">
+        <form onsubmit="createAdminZone(event)" class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-card space-y-3">
+          <h3 class="text-sm font-extrabold text-[#14381E] uppercase tracking-wider">Add Delivery Zone</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+            <input id="new-zone-name" type="text" required placeholder="Zone Name" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-zone-city" type="text" required placeholder="City" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-zone-fee" type="number" min="0" value="120" placeholder="Fee NPR" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-zone-threshold" type="number" min="0" value="4500" placeholder="Free Threshold" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <input id="new-zone-eta" type="number" min="10" value="50" placeholder="ETA Mins" class="border border-gray-200 rounded-lg px-3 py-2 text-xs" />
+            <button type="submit" class="bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold rounded-lg px-4 py-2">Add Zone</button>
+          </div>
+        </form>
+        <div id="admin-zones-list" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- 6. COMMISSIONS & SETTLEMENTS TAB -->
+      <section id="admin-settlements-tab" class="hidden space-y-5">
+        <div id="admin-financials-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-card space-y-3">
+          <h3 class="text-sm font-extrabold text-[#14381E] uppercase tracking-wider">Settlement Payout History</h3>
+          <div id="admin-settlements-history" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- 7. SUPPORT TICKETS TAB -->
+      <section id="admin-support-tab" class="hidden space-y-4">
+        <div id="admin-support-list" class="space-y-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       ADD / EDIT PRODUCT MODAL
+  ========================================================== -->
+  <div id="product-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-fade-up overflow-hidden">
+      <div class="px-6 py-4 bg-[#14381E] text-white flex items-center justify-between">
+        <h2 id="editor-modal-title" class="text-base font-bold">Edit Product</h2>
+        <button onclick="closeProductModal()" aria-label="Close Editor"
+          class="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10 text-xl leading-none">&times;</button>
+      </div>
+
+      <form id="product-editor-form" onsubmit="saveProductForm(event)" class="p-6 overflow-y-auto space-y-5">
+        <input type="hidden" id="edit-id" />
+
+        <!-- Image / Pic Control + Live Preview -->
+        <div class="bg-[#F6F7F6] rounded-2xl p-4 border border-gray-200/70 flex flex-col sm:flex-row gap-4 items-center">
+          <img id="edit-image-preview" src="" alt="Product Preview"
+            onerror="this.src='https://placehold.co/200x200/EAF4EC/2E7D32?text=Preview'"
+            class="w-28 h-28 rounded-xl object-cover bg-white border border-gray-200 shrink-0" />
+          <div class="flex-1 w-full space-y-2.5">
+            <div>
+              <label for="edit-image" class="block text-xs font-bold text-gray-700 mb-1">Product Picture URL</label>
+              <input id="edit-image" type="text" required oninput="updateImagePreview(this.value)"
+                placeholder="https://... or /uploads/..."
+                class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer inline-flex items-center gap-1.5 bg-white hover:bg-[#EAF4EC] text-[#14381E] border border-gray-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                <span>Upload Image from PC</span>
+                <input id="edit-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange="handleImageUpload(event)" />
+              </label>
+              <span id="upload-status-text" class="text-[11px] text-gray-500">PNG, JPG, WEBP or GIF (max 5 MB)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Basic Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="edit-name" class="block text-xs font-bold text-gray-700 mb-1">Product Name</label>
+            <input id="edit-name" type="text" required minlength="2"
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <div>
+            <label for="edit-category" class="block text-xs font-bold text-gray-700 mb-1">Category</label>
+            <select id="edit-category" required
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
+              <option value="Fresh Fruits">Fresh Fruits</option>
+              <option value="Fresh Vegetables">Fresh Vegetables</option>
+              <option value="Dairy & Eggs">Dairy &amp; Eggs</option>
+              <option value="Rice & Grains">Rice &amp; Grains</option>
+              <option value="Cooking Essentials">Cooking Essentials</option>
+              <option value="Beverages">Beverages</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-shop" class="block text-xs font-bold text-gray-700 mb-1">Shop / Supplier</label>
+            <select id="edit-shop" required
+              class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
+            </select>
+          </div>
+        </div>
+
+        <!-- Pricing & Discount Calculator -->
+        <div class="bg-[#EAF4EC]/50 border border-[#2E7D32]/20 rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#14381E]">Price, Stock &amp; Discount Control</h3>
+              <p class="text-[11px] text-gray-600">Set selling price, stock, or enable offer discount %</p>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="edit-is-offer" type="checkbox" onchange="toggleOfferFields()" class="w-4 h-4 accent-[#2E7D32]" />
+              <span class="text-xs font-bold text-[#14381E]">Enable Offer / Discount</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label for="edit-price" class="block text-xs font-bold text-gray-700 mb-1">Price (NPR)</label>
+              <input id="edit-price" type="number" min="1" step="1" required oninput="recalcFromPrice()"
+                class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+
+            <div id="offer-original-wrap">
+              <label for="edit-original-price" class="block text-xs font-bold text-gray-700 mb-1">Original NPR</label>
+              <input id="edit-original-price" type="number" min="1" step="1" oninput="recalcFromPrice()"
+                class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+
+            <div id="offer-percent-wrap">
+              <label for="edit-discount-pct" class="block text-xs font-bold text-gray-700 mb-1">Discount %</label>
+              <input id="edit-discount-pct" type="number" min="0" max="95" step="1" oninput="recalcFromDiscountPct()"
+                placeholder="e.g. 20"
+                class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+
+            <div>
+              <label for="edit-stock" class="block text-xs font-bold text-gray-700 mb-1">Stock Qty</label>
+              <input id="edit-stock" type="number" min="0" step="1" required value="25"
+                class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#2E7D32]" />
+            </div>
+          </div>
+
+          <div id="offer-label-wrap">
+            <label for="edit-offer-label" class="block text-xs font-bold text-gray-700 mb-1">Offer Badge Text</label>
+            <input id="edit-offer-label" type="text" placeholder="e.g. 20% OFF or FLASH DEAL"
+              class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+        </div>
+
+        <!-- Badges, Origin & Description -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
+          <div>
+            <label for="edit-badge" class="block text-xs font-bold text-gray-700 mb-1">Catalog Badge</label>
+            <select id="edit-badge"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]">
+              <option value="">None</option>
+              <option value="BEST SELLER">BEST SELLER</option>
+              <option value="TOP PICK">TOP PICK</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-origin" class="block text-xs font-bold text-gray-700 mb-1">Origin</label>
+            <input id="edit-origin" type="text" placeholder="e.g. Local Organic Farm"
+              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#2E7D32]" />
+          </div>
+          <label class="inline-flex items-center gap-2 py-2 cursor-pointer select-none">
+            <input id="edit-is-new" type="checkbox" class="w-4 h-4 accent-[#2E7D32]" />
+            <span class="text-xs font-bold text-[#14381E]">Show in New Arrivals</span>
+          </label>
+        </div>
+
+        <div>
+          <label for="edit-description" class="block text-xs font-bold text-gray-700 mb-1">Description</label>
+          <textarea id="edit-description" rows="2"
+            class="w-full border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#2E7D32]"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-gray-100">
+          <button type="button" onclick="closeProductModal()"
+            class="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700 transition">
+            Cancel
+          </button>
+          <button id="editor-save-btn" type="submit"
+            class="px-6 py-2.5 rounded-xl bg-[#2E7D32] hover:bg-[#236327] text-white text-xs font-bold uppercase tracking-wider transition">
+            Save Product
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

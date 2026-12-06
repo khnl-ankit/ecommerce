@@ -1,4 +1,4 @@
-﻿/* Custom scrollbar & subtle utility refinements */
+/* Custom scrollbar & subtle utility refinements */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -37,4 +37,9 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Ensure Google Places autocomplete dropdown renders above checkout modal */
+.pac-container {
+  z-index: 9999 !important;
 }

@@ -246,8 +246,34 @@ let PRODUCTS = [
 // ---------------------------------------------------------
 let apiAvailable = false;
 
+let SHOPS = [
+  {
+    id: 1,
+    name: 'Fresh Mart Central',
+    address: 'New Baneshwor, Kathmandu',
+    description: 'Flagship FATAFAT supermarket for daily farm produce, dairy, and pantry staples.',
+    logo: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=300&q=80',
+    isOpen: true
+  },
+  {
+    id: 2,
+    name: 'Himalayan Organic Hub',
+    address: 'Jhamsikhel, Lalitpur',
+    description: 'Certified organic greens, orchard fruits, cold-pressed juices, and raw wildflower honey.',
+    logo: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=300&q=80',
+    isOpen: true
+  }
+];
+
+let ZONES = [
+  { id: 1, name: 'Kathmandu Core', city: 'Kathmandu', deliveryFeeNPR: 100, freeThresholdNPR: 4000, etaMinutes: 45 },
+  { id: 2, name: 'Lalitpur & Patan', city: 'Lalitpur', deliveryFeeNPR: 130, freeThresholdNPR: 5000, etaMinutes: 60 },
+  { id: 3, name: 'Bhaktapur Ring', city: 'Bhaktapur', deliveryFeeNPR: 160, freeThresholdNPR: 5500, etaMinutes: 75 }
+];
+
 let state = {
   selectedCategory: 'ALL',
+  selectedShopId: 'ALL',
   searchQuery: '',
   showAllProducts: false,
   user: null,
@@ -301,8 +327,36 @@ async function syncCartItemToBackend(productId, qty) {
 }
 
 // ---------------------------------------------------------
-// 5. RENDER PRODUCT GRIDS (CATALOG, OFFERS, NEW ARRIVALS)
+// 5. RENDER SHOPS & PRODUCT GRIDS (CATALOG, OFFERS, NEW ARRIVALS)
 // ---------------------------------------------------------
+function renderShops() {
+  const grid = document.getElementById('shops-grid');
+  if (!grid) return;
+
+  grid.innerHTML = SHOPS.map((shop) => {
+    const isSelected = String(state.selectedShopId) === String(shop.id);
+    const productCount = PRODUCTS.filter((p) => Number(p.shopId || 1) === Number(shop.id)).length;
+    return `
+      <button onclick="filterByShop(${shop.id})"
+        class="text-left bg-white border-2 ${isSelected ? 'border-[#2E7D32] bg-[#EAF4EC]/50' : 'border-gray-200/80 hover:border-[#2E7D32]/50'} rounded-2xl p-4 flex items-center gap-3.5 shadow-card hover:shadow-soft transition-all">
+        <img src="${escapeHtml(shop.logo)}" alt="${escapeHtml(shop.name)}"
+          onerror="this.src='https://placehold.co/150x150/EAF4EC/2E7D32?text=Shop'"
+          class="w-16 h-16 rounded-xl object-cover bg-[#F6F7F6] shrink-0" />
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-[#14381E] truncate">${escapeHtml(shop.name)}</h3>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${shop.isOpen ? 'bg-[#EAF4EC] text-[#2E7D32]' : 'bg-gray-100 text-gray-500'}">
+              ${shop.isOpen ? 'OPEN' : 'CLOSED'}
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-500 truncate">${escapeHtml(shop.address)} &bull; ${productCount} items</p>
+          <p class="text-[11px] text-gray-600 line-clamp-1">${escapeHtml(shop.description)}</p>
+        </div>
+      </button>
+    `;
+  }).join('');
+}
+
 function renderProductCard(product, sectionType = 'catalog') {
   const isWished = state.wishlist.has(product.id);
   const cartEntry = state.cart.find((c) => c.productId === product.id);
@@ -348,10 +402,13 @@ function renderProductCard(product, sectionType = 'catalog') {
 
       <!-- Product Title, Price & Rating -->
       <div class="space-y-1.5 flex-1 flex flex-col justify-between">
-        <h3 onclick="openQuickView(${product.id})"
-          class="cursor-pointer text-xs sm:text-[13px] font-medium text-[#1A1A1A] hover:text-[#2E7D32] line-clamp-2 leading-snug min-h-[34px]">
-          ${product.name}
-        </h3>
+        <div>
+          <p class="text-[10px] font-semibold text-[#2E7D32] truncate mb-0.5">${escapeHtml(product.shopName || 'Fresh Mart Central')}</p>
+          <h3 onclick="openQuickView(${product.id})"
+            class="cursor-pointer text-xs sm:text-[13px] font-medium text-[#1A1A1A] hover:text-[#2E7D32] line-clamp-2 leading-snug min-h-[34px]">
+            ${escapeHtml(product.name)}
+          </h3>
+        </div>
 
         <div>
           <div class="flex items-baseline gap-2 flex-wrap">
@@ -427,18 +484,27 @@ function renderProducts() {
   // Filter products
   let filtered = PRODUCTS.filter((p) => {
     const matchesCat = state.selectedCategory === 'ALL' || p.category === state.selectedCategory;
+    const matchesShop =
+      state.selectedShopId === 'ALL' || Number(p.shopId || 1) === Number(state.selectedShopId);
     const q = state.searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
       p.name.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
+      (p.shopName || '').toLowerCase().includes(q) ||
       p.description.toLowerCase().includes(q);
 
-    return matchesCat && matchesSearch;
+    return matchesCat && matchesShop && matchesSearch;
   });
 
   // Update Heading & Filter Badge UI
-  if (state.selectedCategory !== 'ALL') {
+  if (state.selectedShopId !== 'ALL') {
+    const activeShop = SHOPS.find((s) => Number(s.id) === Number(state.selectedShopId));
+    headingEl.textContent = (activeShop ? activeShop.name : 'SHOP PRODUCTS').toUpperCase();
+    filterBadge.classList.remove('hidden');
+    filterBadge.classList.add('inline-flex');
+    filterLabel.textContent = `Shop: ${activeShop ? activeShop.name : state.selectedShopId}`;
+  } else if (state.selectedCategory !== 'ALL') {
     headingEl.textContent = state.selectedCategory.toUpperCase();
     filterBadge.classList.remove('hidden');
     filterBadge.classList.add('inline-flex');
@@ -456,7 +522,7 @@ function renderProducts() {
 
   // Limit to 6 items in default "BEST SELLERS" view (matching reference screenshot)
   const isDefaultUnfiltered =
-    state.selectedCategory === 'ALL' && state.searchQuery.trim() === '';
+    state.selectedCategory === 'ALL' && state.selectedShopId === 'ALL' && state.searchQuery.trim() === '';
 
   const visibleProducts =
     isDefaultUnfiltered && !state.showAllProducts ? filtered.slice(0, 6) : filtered;
@@ -479,8 +545,21 @@ function renderProducts() {
 // ---------------------------------------------------------
 // 6. FILTERING, SEARCH & NAVIGATION HANDLERS
 // ---------------------------------------------------------
+function filterByShop(shopId) {
+  state.selectedShopId = shopId;
+  renderShops();
+  renderProducts();
+  if (shopId !== 'ALL') {
+    document.getElementById('best-sellers-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
 function filterByCategory(category) {
   state.selectedCategory = category;
+  if (category === 'ALL') {
+    state.selectedShopId = 'ALL';
+    renderShops();
+  }
 
   // Highlight active category card
   document.querySelectorAll('.category-card').forEach((card) => {
@@ -539,9 +618,11 @@ function clearSearch() {
 function resetFilters(e) {
   if (e) e.preventDefault();
   state.selectedCategory = 'ALL';
+  state.selectedShopId = 'ALL';
   state.searchQuery = '';
   state.showAllProducts = false;
   clearSearch();
+  renderShops();
   filterByCategory('ALL');
   setActiveNav('nav-home');
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -779,12 +860,116 @@ function closeQuickView() {
   modal.classList.remove('flex');
 }
 
+function populateCheckoutZones() {
+  const select = document.getElementById('checkout-zone');
+  if (!select || ZONES.length === 0) return;
+  const current = select.value;
+  select.innerHTML = ZONES.map(
+    (z) =>
+      `<option value="${z.id}">${escapeHtml(z.name)} (${z.etaMinutes}m &bull; ${formatPrice(z.deliveryFeeNPR)}, free over ${formatPrice(z.freeThresholdNPR)})</option>`
+  ).join('');
+  if (current && ZONES.some((z) => String(z.id) === String(current))) {
+    select.value = current;
+  }
+}
+
+function updateCheckoutZoneTotal() {
+  const select = document.getElementById('checkout-zone');
+  const totalEl = document.getElementById('checkout-payable-total');
+  if (!select || !totalEl) return;
+  const subtotal = state.cart.reduce((sum, item) => {
+    const p = PRODUCTS.find((prod) => prod.id === item.productId);
+    return sum + (p ? p.priceNPR * item.qty : 0);
+  }, 0);
+  const zone = ZONES.find((z) => String(z.id) === String(select.value)) || ZONES[0];
+  const fee = zone ? (subtotal >= zone.freeThresholdNPR ? 0 : zone.deliveryFeeNPR) : DELIVERY_FEE_NPR;
+  totalEl.textContent = formatPrice(subtotal + fee);
+}
+
+let checkoutMap = null;
+let checkoutMarker = null;
+let checkoutAutocomplete = null;
+let selectedDeliveryCoords = { lat: 27.6889, lng: 85.3356 };
+
+function initCheckoutMap() {
+  const mapEl = document.getElementById('checkout-map');
+  const addressInput = document.getElementById('checkout-address');
+  if (!mapEl || !window.google || !window.google.maps) return;
+
+  if (!checkoutMap) {
+    checkoutMap = new google.maps.Map(mapEl, {
+      center: selectedDeliveryCoords,
+      zoom: 14,
+      mapTypeControl: false,
+      streetViewControl: false
+    });
+    checkoutMarker = new google.maps.Marker({
+      position: selectedDeliveryCoords,
+      map: checkoutMap,
+      draggable: true,
+      title: 'Delivery Pin'
+    });
+
+    const reverseGeocode = (latLng) => {
+      selectedDeliveryCoords = { lat: latLng.lat(), lng: latLng.lng() };
+      if (window.google.maps.Geocoder && addressInput) {
+        new google.maps.Geocoder().geocode({ location: selectedDeliveryCoords }, (results, status) => {
+          if (status === 'OK' && results && results[0]) {
+            addressInput.value = results[0].formatted_address;
+          }
+        });
+      }
+    };
+
+    checkoutMap.addListener('click', (e) => {
+      checkoutMarker.setPosition(e.latLng);
+      reverseGeocode(e.latLng);
+    });
+    checkoutMarker.addListener('dragend', (e) => {
+      reverseGeocode(e.latLng);
+    });
+  }
+
+  if (!checkoutAutocomplete && addressInput && window.google.maps.places) {
+    checkoutAutocomplete = new google.maps.places.Autocomplete(addressInput, {
+      componentRestrictions: { country: 'np' },
+      fields: ['formatted_address', 'geometry', 'name']
+    });
+    checkoutAutocomplete.addListener('place_changed', () => {
+      const place = checkoutAutocomplete.getPlace();
+      if (place.geometry && place.geometry.location) {
+        const loc = place.geometry.location;
+        selectedDeliveryCoords = { lat: loc.lat(), lng: loc.lng() };
+        checkoutMap.setCenter(selectedDeliveryCoords);
+        checkoutMap.setZoom(15);
+        checkoutMarker.setPosition(selectedDeliveryCoords);
+      }
+      if (place.formatted_address && addressInput) {
+        addressInput.value = place.formatted_address;
+      }
+    });
+  }
+
+  google.maps.event.trigger(checkoutMap, 'resize');
+  checkoutMap.setCenter(selectedDeliveryCoords);
+}
+
+window.initMap = initCheckoutMap;
+window.gm_authFailure = function () {
+  const mapEl = document.getElementById('checkout-map');
+  if (mapEl) {
+    mapEl.innerHTML = '<span class="px-3 text-center text-[11px] text-amber-700">Google Maps key blocked for this origin; type your address manually above.</span>';
+  }
+};
+
 function openCheckoutModal() {
   if (state.cart.length === 0) {
     showToast('Add items to your basket before checking out');
     return;
   }
   toggleCartDrawer(false);
+  populateCheckoutZones();
+  updateCheckoutZoneTotal();
   if (state.user && state.user.name) {
     const nameInput = document.getElementById('checkout-name');
     if (nameInput) nameInput.value = state.user.name;
@@ -794,6 +979,7 @@ function openCheckoutModal() {
   const modal = document.getElementById('checkout-modal');
   modal.classList.remove('hidden');
   modal.classList.add('flex');
+  setTimeout(initCheckoutMap, 60);
 }
 
 function closeCheckoutModal() {
@@ -808,6 +994,8 @@ async function submitOrder(e) {
   const address = document.getElementById('checkout-address').value.trim();
   const deliverySlot = document.getElementById('checkout-slot').value;
   const paymentMethod = document.getElementById('checkout-payment').value;
+  const zoneEl = document.getElementById('checkout-zone');
+  const zoneId = zoneEl ? Number(zoneEl.value) : 1;
   const submitBtn = document.getElementById('checkout-submit-btn');
 
   if (submitBtn) {
@@ -820,7 +1008,15 @@ async function submitOrder(e) {
     if (apiAvailable) {
       const data = await apiRequest('/api/orders', {
         method: 'POST',
-        body: JSON.stringify({ customerName, address, deliverySlot, paymentMethod })
+        body: JSON.stringify({
+          customerName,
+          address,
+          deliverySlot,
+          paymentMethod,
+          zoneId,
+          deliveryLat: selectedDeliveryCoords.lat,
+          deliveryLng: selectedDeliveryCoords.lng
+        })
       });
       orderCode = data.order.orderCode;
     }
@@ -1001,8 +1197,14 @@ async function openOrdersModal() {
               </span>
             </div>
             <div class="text-xs text-gray-600 space-y-0.5">
+              <p><strong class="text-gray-800">Shop:</strong> ${escapeHtml(order.shopName || 'Fresh Mart Central')} &bull; <strong class="text-gray-800">Zone:</strong> ${escapeHtml(order.zoneName || 'Kathmandu Core')}</p>
               <p><strong class="text-gray-800">Deliver to:</strong> ${escapeHtml(order.customerName)} — ${escapeHtml(order.address)}</p>
               <p><strong class="text-gray-800">Slot:</strong> ${escapeHtml(order.deliverySlot)} &bull; ${escapeHtml(order.paymentMethod)}</p>
+              ${
+                order.riderName
+                  ? `<p><strong class="text-gray-800">Rider:</strong> ${escapeHtml(order.riderName)} ${order.riderPhone ? `(${escapeHtml(order.riderPhone)})` : ''}</p>`
+                  : ''
+              }
             </div>
             <div class="border-t border-gray-200 pt-2 space-y-1">
               ${order.items
@@ -1033,6 +1235,95 @@ function closeOrdersModal() {
   const modal = document.getElementById('orders-modal');
   modal.classList.add('hidden');
   modal.classList.remove('flex');
+}
+
+// ---------------------------------------------------------
+// REQUEST HELP / CUSTOMER SUPPORT MODAL
+// ---------------------------------------------------------
+async function openHelpModal() {
+  const modal = document.getElementById('help-modal');
+  if (state.user && state.user.name) {
+    const nameEl = document.getElementById('help-name');
+    if (nameEl && !nameEl.value) nameEl.value = state.user.name;
+  }
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  await loadSupportTickets();
+}
+
+function closeHelpModal() {
+  const modal = document.getElementById('help-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+async function loadSupportTickets() {
+  const listEl = document.getElementById('help-tickets-list');
+  if (!listEl) return;
+  if (!apiAvailable) {
+    listEl.innerHTML = `<p class="text-xs text-gray-500">Start <code class="bg-gray-100 px-1 py-0.5 rounded">py server.py</code> to submit and track support requests.</p>`;
+    return;
+  }
+  try {
+    const data = await apiRequest('/api/support');
+    const tickets = data.tickets || [];
+    if (tickets.length === 0) {
+      listEl.innerHTML = `<p class="text-xs text-gray-500">No help requests yet.</p>`;
+      return;
+    }
+    listEl.innerHTML = tickets
+      .map(
+        (t) => `
+          <div class="border border-gray-200 rounded-xl p-3 bg-white space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-[#14381E]">${escapeHtml(t.ticketCode)} — ${escapeHtml(t.subject)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${t.status === 'Resolved' ? 'bg-[#EAF4EC] text-[#2E7D32]' : 'bg-amber-100 text-amber-800'}">
+                ${escapeHtml(t.status)}
+              </span>
+            </div>
+            <p class="text-xs text-gray-600">${escapeHtml(t.message)}</p>
+            ${
+              t.adminReply
+                ? `<div class="bg-[#EAF4EC]/70 rounded-lg p-2 text-xs text-[#14381E]"><strong>FATAFAT Support:</strong> ${escapeHtml(t.adminReply)}</div>`
+                : ''
+            }
+          </div>
+        `
+      )
+      .join('');
+  } catch (err) {
+    listEl.innerHTML = `<p class="text-xs text-red-600">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+async function submitSupportTicket(e) {
+  e.preventDefault();
+  if (!apiAvailable) {
+    showToast('Start server.py to send a help request');
+    return;
+  }
+  const customerName = document.getElementById('help-name').value.trim();
+  const orderCode = document.getElementById('help-order-code').value.trim();
+  const subject = document.getElementById('help-subject').value.trim();
+  const message = document.getElementById('help-message').value.trim();
+  try {
+    const res = await apiRequest('/api/support', {
+      method: 'POST',
+      body: JSON.stringify({
+        customerName,
+        email: state.user ? state.user.email : '',
+        orderCode,
+        subject,
+        message
+      })
+    });
+    document.getElementById('help-subject').value = '';
+    document.getElementById('help-message').value = '';
+    showToast(`Support ticket ${res.ticket.ticketCode} created`);
+    await loadSupportTickets();
+  } catch (err) {
+    showToast(err.message);
+  }
 }
 
 function setLanguage(lang) {
@@ -1111,14 +1402,22 @@ function showToast(message) {
 // ---------------------------------------------------------
 async function bootstrapBackend() {
   try {
-    const [productsData, stateData] = await Promise.all([
-      apiRequest('/api/products'),
+    const [marketData, stateData] = await Promise.all([
+      apiRequest('/api/marketplace'),
       apiRequest('/api/state')
     ]);
     apiAvailable = true;
-    if (Array.isArray(productsData.products) && productsData.products.length > 0) {
-      PRODUCTS = productsData.products;
+    if (Array.isArray(marketData.shops) && marketData.shops.length > 0) {
+      SHOPS = marketData.shops;
     }
+    if (Array.isArray(marketData.zones) && marketData.zones.length > 0) {
+      ZONES = marketData.zones;
+    }
+    if (Array.isArray(marketData.products) && marketData.products.length > 0) {
+      PRODUCTS = marketData.products;
+    }
+    renderShops();
+    populateCheckoutZones();
     applyServerSessionState(stateData);
   } catch {
     // Graceful static fallback when opened without server.py
@@ -1129,6 +1428,8 @@ async function bootstrapBackend() {
 window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('free-delivery-threshold').textContent = formatPrice(FREE_DELIVERY_THRESHOLD_NPR);
   updateAccountUI();
+  renderShops();
+  populateCheckoutZones();
   renderProducts();
   updateCartUI();
   bootstrapBackend();
