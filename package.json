@@ -1,0 +1,20 @@
+{
+  "name": "fresh-mart-online-grocery-store",
+  "version": "1.0.0",
+  "description": "FATAFAT Fresh Mart Marketplace - Online grocery store prototype",
+  "main": "app.js",
+  "scripts": {
+    "start": "python3 server.py",
+    "lint": "echo 'No linter configured'"
+  },
+  "keywords": [
+    "ecommerce",
+    "grocery",
+    "marketplace"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
+  }
+}
